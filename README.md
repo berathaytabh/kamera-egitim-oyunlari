@@ -12,4 +12,6 @@ Kontrol odası personeli için Türkçe eğitim oyunları. Her oyun tek bir `ind
 ## Nasıl oynanır
 Klasördeki `index.html` dosyasını indirip telefonda ya da bilgisayarda aç. Ayrıntılar her klasördeki `OYNA.txt` dosyasında.
 
+Tanıtım turundaki gerçek program görüntüleri Hikvision kullanım kılavuzlarından alınmıştır.
+
 Eğitim simülasyonlarıdır, Hikvision'ın resmi ürünleri değildir. Cihazlar, kişiler ve şifreler kurgusaldır.
