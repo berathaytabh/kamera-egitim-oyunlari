@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hik-Connect Arıza Nöbeti</title>
+<meta name="claude:search" content="Türkçe bir eğitim oyunu: Hik-Connect'in bilgisayar sürümüne benzeyen bir bulut kamera istemcisinde gece nöbeti tutup arızaları gideriyorsun. Çevrimdışı cihazlar için DNS, ağ geçidi, platform erişimi ve modem ayarlarını düzeltiyor; doğrulama kodu, cihaz ekleme ve paylaşım izinleriyle uğraşıyorsun. Koyu kontrol odası arayüzü, telefonda da oynanır.">
+<style>:root{
+  --bg:#0f1318; --panel:#161b22; --panel2:#1c232c; --line:#2a333f; --line2:#364252;
+  --text:#d9e0e8; --dim:#8b98a8; --accent:#e0533d; --accent2:#3fa7d6; --ok:#4cc38a; --warn:#e8b23a; --bad:#ef5b5b;
+  --r:6px; --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel2);border:1px solid var(--line2);border-radius:var(--r);padding:6px 11px;transition:background .12s,border-color .12s}
+button:hover{background:#243040;border-color:#4a5a70}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:#ef6a54}
+button.ghost{background:transparent}
+button.danger{border-color:#7a3434;color:#ffb0b0}
+button.sm{padding:3px 8px;font-size:12.5px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.cost{font-size:11px;color:var(--dim);margin-left:6px;font-family:var(--mono)}
+button.primary .cost{color:#ffe1db}
+input,select{background:#0c1015;border:1px solid var(--line2);border-radius:var(--r);padding:6px 8px;min-width:0}
+label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--dim)}
+label>input,label>select{color:var(--text);font-size:14px}
+h2,h3,h4{margin:0;font-weight:600}
+.mono{font-family:var(--mono)}
+.dim{color:var(--dim)}
+.ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+
+/* ---------- Kabuk ---------- */
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+.top{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#0b0e12;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;white-space:nowrap}
+.brand .mark{width:22px;height:22px;border-radius:50%;border:3px solid var(--accent);position:relative}
+.brand .mark::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--accent)}
+.brand small{display:block;font-weight:400;color:var(--dim);font-size:11.5px}
+.top .grow{flex:1}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat b{font-family:var(--mono);font-size:19px}
+.stat span{font-size:11px;color:var(--dim)}
+.main{display:grid;grid-template-columns:290px 1fr;min-height:0}
+.side{border-right:1px solid var(--line);background:var(--panel);overflow:auto;min-height:0}
+.side section{padding:12px}
+.side h4{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.center{display:flex;flex-direction:column;min-height:0;min-width:0}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:none;border-radius:var(--r) var(--r) 0 0;background:transparent;padding:8px 14px;color:var(--dim);white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--text);box-shadow:inset 0 2px 0 var(--accent)}
+.view{flex:1;overflow:auto;padding:14px;min-height:0}
+.logbar{border-top:1px solid var(--line);background:#0b0e12;height:118px;overflow:auto;padding:6px 14px;font-family:var(--mono);font-size:12.5px}
+.logbar div{padding:1px 0;color:var(--dim)}
+.logbar .t{color:#5d6b7c;margin-right:8px}
+.logbar .lg-bad{color:#ff8f8f}.logbar .lg-ok{color:#7fe0b0}.logbar .lg-warn{color:#f1c76a}.logbar .lg-ticket{color:#9fd3ef}
+
+/* ---------- Bildirimler ---------- */
+.ticket{border:1px solid var(--line);border-left:3px solid var(--warn);background:var(--panel2);border-radius:var(--r);padding:9px 10px;margin-bottom:8px}
+.ticket.solved{border-left-color:var(--ok);opacity:.65}
+.ticket.pending{border-left-color:var(--line2);opacity:.5}
+.ticket .h{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.ticket .h b{font-size:13.5px}
+.ticket .from{font-size:11.5px;color:var(--dim)}
+.ticket p{margin:5px 0 6px;font-size:13px}
+.ticket .w{font-size:11px;color:var(--dim);font-family:var(--mono)}
+.hintbox{margin-top:6px;padding:7px 8px;border-radius:var(--r);background:#13202b;border:1px solid #234257;font-size:12.5px}
+.ticket.new{animation:pulse 1.2s ease 2}
+@keyframes pulse{50%{box-shadow:0 0 0 3px rgba(232,178,58,.35)}}
+
+/* ---------- Ağaç ---------- */
+.tree{list-style:none;margin:0;padding:0;font-size:13.5px}
+.tree li{margin:0}
+.tree .dev{display:flex;align-items:center;gap:7px;padding:5px 4px;font-weight:600}
+.tree .chan{display:flex;align-items:center;gap:7px;padding:4px 4px 4px 22px;border-radius:4px;cursor:pointer;width:100%;background:none;border:none;text-align:left}
+.tree .chan:hover{background:#222b36}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.dot.on{background:var(--ok)} .dot.off{background:var(--bad)} .dot.warn{background:var(--warn)}
+.camico{width:14px;height:10px;border:1.5px solid var(--dim);border-radius:2px;position:relative;flex:none}
+.camico::after{content:"";position:absolute;right:-5px;top:1px;border:3px solid transparent;border-left:4px solid var(--dim)}
+
+/* ---------- Canlı ---------- */
+.livehead{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:max(520px,calc((100vh - 330px) * 16 / 9))}
+.win{position:relative;aspect-ratio:16/9;background:#05070a;border:2px solid #1d242d;border-radius:4px;overflow:hidden}
+.win.sel{border-color:var(--accent2)}
+.win canvas{width:100%;height:100%;display:block}
+.win .osd{position:absolute;left:8px;top:6px;font:12px var(--mono);color:#fff;text-shadow:0 0 3px #000}
+.win .osd2{position:absolute;left:8px;bottom:36px;font:12px var(--mono);color:#fff;text-shadow:0 0 3px #000}
+.win .bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:4px;align-items:center;padding:4px 6px;background:rgba(8,10,14,.82)}
+.win .bar .nm{flex:1;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .bar button{padding:2px 7px;font-size:12px}
+.win .bar button.on{border-color:var(--accent2);color:#bfe6f7}
+.win .err{position:absolute;inset:0 0 32px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;gap:4px}
+.win .err b{color:#ff8f8f;font-family:var(--mono);font-size:15px}
+.win .err span{color:#c7a3a3;font-size:12.5px}
+.win .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3c4756;font-size:13px;text-align:center;padding:10px}
+
+/* ---------- Paneller ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.card h3{font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:500;color:var(--dim);text-align:left;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #20272f;vertical-align:middle}
+td.act{white-space:nowrap;text-align:right}
+td .sm+.sm{margin-left:4px}
+.pill{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--line2);white-space:nowrap}
+.pill.ok{border-color:#2f6d51;color:#8fe2b9;background:#13241c}
+.pill.bad{border-color:#6d2f2f;color:#ffb0b0;background:#271415}
+.pill.warn{border-color:#6d5a2f;color:#f3d38a;background:#272012}
+.subnav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.subnav button{font-size:13px}
+.subnav button[aria-selected=true]{border-color:var(--accent2);background:#16303e}
+.msg{padding:8px 10px;border-radius:var(--r);font-size:13px;margin-top:8px}
+.msg.bad{background:#2a1416;border:1px solid #5d2a2e;color:#ffc2c2}
+.msg.ok{background:#12261c;border:1px solid #2a5a42;color:#b7f0d2}
+.msg.info{background:#132230;border:1px solid #284a63;color:#c3e2f5}
+.timeline{position:relative;height:34px;background:#0b0f14;border:1px solid var(--line2);border-radius:4px;margin:14px 0 4px}
+.timeline .seg{position:absolute;top:4px;bottom:4px;background:#2f8f5f;border-radius:2px}
+.ticks{position:relative;height:16px;font:11px var(--mono);color:var(--dim)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.cols .wide{grid-column:1/-1}
+.vault{font-size:13px}
+.vault div{padding:7px 0;border-bottom:1px solid #20272f}
+.vault b{display:block}
+.netmap{font:12.5px var(--mono);color:#b8c4d2;white-space:pre;overflow:auto;background:#0b0f14;border-radius:var(--r);padding:10px;border:1px solid var(--line)}
+
+/* ---------- Pencereler (modal) ---------- */
+.overlay{position:fixed;inset:0;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:10px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal h2{font-size:20px;margin-bottom:8px}
+.modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.modal .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.toast{position:fixed;right:16px;top:60px;z-index:60;background:#1d2a36;border:1px solid #2f4b63;border-left:3px solid var(--warn);padding:10px 14px;border-radius:var(--r);max-width:340px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tin .25s ease}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}}
+
+/* ---------- Başlangıç ---------- */
+.start{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.startbox{max-width:880px;width:100%}
+.startbox h1{font-size:34px;margin:0 0 6px;letter-spacing:-.01em}
+.startbox .lead{color:#b4c0cd;font-size:15.5px;max-width:680px}
+.shifts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0}
+.shiftbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;min-height:112px}
+.shiftbtn .n{font-size:12px;color:var(--dim)}
+.shiftbtn b{font-size:15px}
+.stars{color:var(--warn);letter-spacing:2px;font-size:15px}
+.stars .e{color:#3a4452}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;font-size:13.5px;color:#b4c0cd}
+.rules div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.rules b{color:var(--text);display:block;margin-bottom:3px}
+.guide .gcard{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:var(--panel2)}
+.guide .gcard.locked{opacity:.4}
+.guide .gcard b{display:block;margin-bottom:3px}
+.guide .gcard p{margin:0;font-size:13.5px;color:#c3ccd7}
+
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.topbtns{display:flex;gap:8px}
+.tabs [data-tab=side]{display:none}
+.win button.empty{background:none;border:none;border-radius:0;width:100%;height:100%;flex-direction:column;gap:4px}
+.win button.empty span{font-size:12px;color:#56657a}
+.win button.empty:hover{background:#0b1016}
+.pickdev{padding:8px 0;border-bottom:1px solid var(--line)}
+.pickdev b{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.pickdev button{margin:0 6px 6px 0}
+.sideview h4{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+@media (max-width:900px){
+  #app{height:auto;min-height:100vh;display:block}
+  .main{display:block}
+  .side{display:none}
+  .tabs{position:sticky;top:0;z-index:5}
+  .tabs [data-tab=side]{display:block}
+  .view{padding:10px;overflow:visible}
+  .grid4{grid-template-columns:1fr;max-width:none}
+  .top{flex-wrap:wrap;gap:8px 12px;padding:8px 10px}
+  .top .grow{display:none}
+  .brand small{max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat{margin-left:auto}
+  .stat + .stat{margin-left:0}
+  .topbtns{width:100%}
+  .topbtns button{flex:1}
+  .logbar{position:sticky;bottom:0;height:76px;font-size:11.5px;padding:4px 10px}
+  .modal{padding:16px;max-height:92vh}
+  .modal .formgrid{grid-template-columns:1fr}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .card{padding:12px}
+  .row>label{flex:1 1 130px}
+  .row>label>input,.row>label>select{width:100%!important}
+  .startbox h1{font-size:26px}
+  .shiftbtn{min-height:96px}
+  .toast{left:10px;right:10px;top:10px;max-width:none}
+  td,th{padding:6px 6px}
+}
+@media (pointer:coarse){
+  button{min-height:40px}
+  .win .bar button{min-height:34px;padding:2px 9px}
+  input,select{font-size:16px;min-height:40px}
+  .tree .chan{min-height:40px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.mark.hc{border-color:#3fa7d6}.mark.hc::after{background:#3fa7d6}
+label.chk{flex-direction:row;align-items:center;gap:6px;color:var(--text);font-size:13.5px}
+label.chk input{width:18px;height:18px;min-height:0}
+.formgrid{display:grid;gap:10px}
+/* ---------- Öğretici rehber ---------- */
+.coach{position:fixed;left:0;bottom:118px;width:290px;max-height:calc(100vh - 175px);overflow:auto;z-index:40;background:#132331;border:1px solid #2c5470;border-left:none;border-radius:0 10px 10px 0;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.coach .chead{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #24465d;position:sticky;top:0;background:#132331}
+.coach .chead .grow{flex:1}
+.coach .chead b{color:#9fd3ef}
+.coach.min .cbody{display:none}
+.coach .cbody{padding:10px 12px 12px;font-size:14px}
+.coach .cbody p{margin:0 0 8px}
+.coach h4{font-size:15px;margin:0 0 8px}
+.coach .kick,.modal .kick{font-size:12px;color:#9fd3ef;margin:0 0 6px;letter-spacing:.02em}
+.coach .stp{font-size:15.5px;line-height:1.5}
+.coach .cnav{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.coach .cnav button{min-width:84px}
+.coach .dots{display:flex;gap:5px;justify-content:center;margin:6px 0 4px}
+.coach .dots span{width:7px;height:7px;border-radius:50%;background:#2c4a60}
+.coach .dots span.on{background:#9fd3ef}
+.coach .cerr{background:#2a1416;border:1px solid #6d2f2f;border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.coach .cerr b{color:#ffb0b0}
+.coach .cerr p{margin:4px 0 6px;font-size:13.5px}
+.hl{outline:3px solid #f1c76a!important;outline-offset:2px;animation:hlp 1s ease-in-out infinite;position:relative;z-index:3}
+@keyframes hlp{50%{outline-color:rgba(241,199,106,.25);box-shadow:0 0 0 6px rgba(241,199,106,.18)}}
+.modebox{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel);border:1px solid #2c5470;border-radius:8px;padding:12px 14px;margin-top:18px}
+.modebox b{display:block}
+.modebox span{font-size:13.5px;color:#b4c0cd}
+.tourbox{max-width:520px}
+@media (min-width:901px){body.has-coach .side{padding-bottom:60vh}}
+@media (max-width:900px){
+  .coach{left:0;right:0;bottom:0;width:auto;max-height:48vh;border-radius:12px 12px 0 0;border-left:1px solid #2c5470}
+  body.has-coach .view{padding-bottom:50vh}
+  .coach .chead{padding:6px 10px}
+}
+</style></head>
+<body><div id="app"></div>
+<script>window.GAME_VARIANT="hc";window.GAME_CONF={};</script>
+<script>// Hik-Connect (bilgisayar) Arıza Nöbeti — oyun kuralları (DOM yok).
+// Bulut bağlantısının gerçek koşulları: Platform Erişimi açık, ağ geçidi ve DNS doğru,
+// modem P2P'yi engellemiyor. Görüntü şifreliyse doğrulama kodu gerekir.
+(function (root) {
+  'use strict';
+  const START = 22 * 60, LOCK_AFTER = 3, LOCK_MIN = 30, REBOOT_MIN = 4, CALL_MIN = 15, HINT_MIN = 5, PRIV_PENALTY = 60;
+  const GW = { hq: '192.168.1.1', sube: '192.168.2.1' };
+  const GOOD_DNS = ['8.8.8.8', '8.8.4.4', '1.1.1.1'];
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmt = (m) => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+
+  function dev(o) {
+    return Object.assign({ power: true, enc: true, bound: 'biz', upload: 'ok', hc: { enabled: true, server: 'dev.hik-connect.com' } }, o);
+  }
+  function baseWorld() {
+    const reals = {
+      merkez: dev({ id: 'merkez', name: 'Merkez NVR', kind: 'NVR', site: 'hq', serial: 'F47120938', label: 'KZRTQB', vcode: 'KZRTQB', pass: 'Merkez2024!',
+        net: { dhcp: false, ip: '192.168.1.10', gw: '192.168.1.1', dns1: '8.8.8.8', dns2: '8.8.4.4' },
+        channels: [['giris', 'Giriş Kapısı'], ['otopark', 'Otopark'], ['kasa', 'Kasa Odası'], ['depo', 'Depo']] }),
+      lobi: dev({ id: 'lobi', name: 'Lobi Kamera', kind: 'IPC', site: 'hq', serial: 'G58201734', label: 'HWPLMA', vcode: 'HWPLMA', pass: 'Lobi.4MP9',
+        net: { dhcp: false, ip: '192.168.1.30', gw: '192.168.1.1', dns1: '8.8.8.8', dns2: '1.1.1.1' }, channels: [['lobi', 'Lobi']] }),
+      sube: dev({ id: 'sube', name: 'Şube NVR', kind: 'NVR', site: 'sube', serial: 'F39027715', label: 'TNBXQE', vcode: 'TNBXQE', pass: 'Sube#2210',
+        net: { dhcp: false, ip: '192.168.2.64', gw: '192.168.2.1', dns1: '8.8.8.8', dns2: '8.8.4.4' }, channels: [['kasa', 'Şube Kasa'], ['giris', 'Şube Giriş']] }),
+      depo2: dev({ id: 'depo2', name: 'Depo NVR (yeni)', kind: 'NVR', site: 'hq', serial: 'K77310452', label: 'RMQZSA', vcode: 'RMQZSA', pass: 'Depo2.2026!', power: false, bound: 'kurulumcu',
+        net: { dhcp: false, ip: '192.168.1.12', gw: '192.168.1.1', dns1: '8.8.8.8', dns2: '8.8.4.4' }, channels: [['raf', 'Depo Raflar'], ['yukleme', 'Yükleme Rampası']] }),
+    };
+    for (const r of Object.values(reals)) r.channels = r.channels.map(([id, name]) => ({ id, name }));
+    return {
+      reals,
+      order: ['merkez', 'lobi', 'sube'],
+      codes: { merkez: 'KZRTQB', lobi: 'HWPLMA', sube: 'TNBXQE' }, // istemcinin hatırladığı doğrulama kodları
+      routers: { hq: { blocked: [], p2pBlock: false }, sube: { blocked: [], p2pBlock: false } },
+      shares: [{ id: 1, to: 'Ayşe (vardiya amiri)', dev: 'merkez', live: true, pb: true }],
+      contacts: ['Ayşe (vardiya amiri)', 'Kerem (yeni güvenlik görevlisi)', 'Murat (şube sorumlusu)'],
+      vault: [
+        { date: '02.09', title: 'Merkez NVR — cihaz şifresi', body: 'admin · Merkez2024!' },
+        { date: '02.09', title: 'Lobi Kamera — cihaz şifresi', body: 'admin · Lobi.4MP9' },
+        { date: '14.10', title: 'Şube NVR — cihaz şifresi', body: 'admin · Sube#2210' },
+      ],
+      windows: [null, null, null, null],
+      subeCall: false,
+    };
+  }
+
+  const liveOk = (S, key) => S.windows.some((w) => { const r = evalWin(S, w); return r && r.ok && r.key === key; });
+  const online = (S, id) => status(S, S.reals[id]).online;
+
+  const SHIFTS = [
+    {
+      id: 'h1', name: 'Bulutta İlk Gece', par: 24,
+      intro: 'Bu gece kameraları Hik-Connect hesabından izliyorsun. Bulutta "çevrimdışı" ya da "doğrulama kodu" görünce panik yok: sebep çoğunlukla cihazın ağ ayarı ya da bir koddur.',
+      setup(S) {
+        S.reals.lobi.vcode = 'NAKTEV';
+        S.vault.push({ date: '08.12', title: 'Lobi Kamera — doğrulama kodu DEĞİŞTİ', body: 'Kurulumcu, Platform Erişimi\'nden kodu değiştirdi. Yeni doğrulama kodu: NAKTEV (etiketteki artık geçersiz).' });
+        S.shares[0].pb = false;
+        S.windows = [w('lobi', 'lobi'), w('merkez', 'giris'), w('merkez', 'kasa'), w('sube', 'kasa')];
+      },
+      incidents: [
+        { id: 'lobiCode', at: 0, weight: 1, from: 'Güvenlik görevlisi Deniz', title: 'Lobi "doğrulama kodu" istiyor',
+          ticket: 'Lobi kamerası "Görüntü şifreli" diyor. Kameranın etiketindeki kodu (HWPLMA) girdik, "kod yanlış" dedi.',
+          hint: 'Görüntü şifrelemesi açıkken canlı izleme doğrulama kodu ister. Kod Platform Erişimi\'nden değiştirildiyse etiketteki geçmez. Şifre Kasası\'na bak ya da cihazın yerel arayüzünden yeni kod belirle.',
+          check: (S) => liveOk(S, 'lobi:lobi'), cards: ['kVcode'] },
+        { id: 'aysePb', at: 0, weight: 1, from: 'Ayşe (vardiya amiri)', title: 'Ayşe kayıtları göremiyor',
+          ticket: 'Merkez NVR\'ı bana paylaşmıştınız. Canlıyı görüyorum ama oynatma (kayıt) bölümü boş. Dünkü olaya bakmam lazım.',
+          hint: 'Paylaşım izinleri ayrı ayrıdır. Paylaşım sekmesinde Ayşe\'nin Merkez paylaşımına "Oynatma" iznini ekle.',
+          check: (S) => S.shares.some((x) => x.to.startsWith('Ayşe') && x.dev === 'merkez' && x.pb), cards: ['kShare'] },
+        { id: 'merkezDns', at: 6, weight: 4, from: 'Güvenlik amiri Selin', title: 'Merkez NVR bulutta çevrimdışı',
+          ticket: 'Merkez NVR Hik-Connect\'te çevrimdışı oldu. Bilgi işlem bugün internet sağlayıcısını değiştirdi ama "her şey çalışıyor" diyor. Kayıt yerelde sürüyor.',
+          onAppear(S) { S.reals.merkez.net.dns1 = '195.175.39.40'; S.reals.merkez.net.dns2 = '195.175.39.41'; },
+          hint: 'Cihaz yerel ağda yaşıyor ama buluta çıkamıyor. Yerel arayüz > Ağ testi: ağ geçidi yanıt veriyor mu, DNS çözüyor mu? Eski sağlayıcının DNS\'i artık yanıt vermiyor olabilir. Tercih edilen DNS: 8.8.8.8.',
+          check: (S) => online(S, 'merkez'), cards: ['kDns'] },
+      ],
+    },
+    {
+      id: 'h2', name: 'Sıfırlanan Cihazlar', par: 55,
+      intro: 'Gündüz şubede ve merkezde bakım yapıldı. Bazı cihazların ayarları değişmiş. Şube\'ye ancak telefonla ulaşırsın: personel yerel arayüzü açar, sen yönlendirirsin.',
+      setup(S) {
+        S.windows = [w('sube', 'kasa'), w('merkez', 'giris'), w('lobi', 'lobi'), w('merkez', 'otopark')];
+      },
+      incidents: [
+        { id: 'subeReset', at: 6, weight: 2, from: 'Şube müdürü Ece', title: 'Şube NVR fabrika ayarına döndü',
+          ticket: 'Teknisyen şubedeki NVR\'ı az önce fabrika ayarlarına döndürüp şifresini eskisi gibi yaptı. O zamandan beri Hik-Connect\'te çevrimdışı.',
+          onAppear(S) { const s = S.reals.sube; s.hc.enabled = false; s.vcode = ''; },
+          hint: 'Sıfırlanan cihazda Platform Erişimi (Hik-Connect) kapalı gelir. Şube\'yi ara, yerel arayüzde Platform Erişimi\'ni aç, bir doğrulama kodu belirle. Sonra canlı izlemede o kodu gir.',
+          check: (S) => liveOk(S, 'sube:kasa') || liveOk(S, 'sube:giris'), cards: ['kPlat', 'kVcode'] },
+        { id: 'lobiGw', at: 0, weight: 1, from: 'Bilgi İşlem (not)', title: 'Lobi bulutta çevrimdışı',
+          ticket: 'Lobi kamerasına sabit IP verdik, yerel ağda sorunsuz görünüyor. Ama Hik-Connect\'te çevrimdışı. Ayarlara biz bir şey yapmadık (sadece IP).',
+          onAppear(S) { S.reals.lobi.net.gw = '192.168.1.254'; },
+          hint: 'Yerel ağda görünüyor ama buluta çıkamıyorsa ağ geçidine bak. Ağ testinde ağ geçidi yanıt vermiyorsa yanlış girilmiştir. Merkez ağının ağ geçidi 192.168.1.1.',
+          check: (S) => online(S, 'lobi'), cards: ['kGw'] },
+        { id: 'merkezBlock', at: 3, weight: 4, from: 'Güvenlik amiri Selin', title: 'Merkez yine çevrimdışı',
+          ticket: 'Bilgi işlem akşam modemde "tanımadığımız cihazları engelle" diye bir temizlik yapmış. Merkez NVR yine bulutta yok.',
+          onAppear(S) { S.routers.hq.blocked.push({ id: 'merkez', mac: '44:19:b6:2a:10:01', name: 'Bilinmeyen cihaz (44:19:b6:2a:10:01)' }); },
+          hint: 'Ağ ayarları doğruysa modeme bak: Engellenen cihazlar listesinde NVR\'ın MAC adresi varsa engeli kaldır.',
+          check: (S) => online(S, 'merkez'), cards: ['kBlock'] },
+      ],
+    },
+    {
+      id: 'h3', name: 'Yeni Cihaz, Eski Sahip', par: 22,
+      intro: 'Depoya yeni bir NVR takıldı, yeni bir görevli başladı ve şube yavaş. Paylaşırken en az yetkiyi ver: NVR paylaşırsan bütün kanallarını görürler.',
+      setup(S) {
+        S.reals.depo2.power = true;
+        S.vault.push({ date: '10.12', title: 'Depo NVR (yeni) — cihaz şifresi', body: 'admin · Depo2.2026! (kurulumcu firma bıraktı)' });
+        S.vault.push({ date: '10.12', title: 'Depo NVR (yeni) — etiket', body: 'Seri no: K77310452 · Doğrulama kodu: RMQZSA' });
+        S.windows = [w('merkez', 'giris'), w('lobi', 'lobi'), null, null];
+      },
+      incidents: [
+        { id: 'addDepo', at: 0, weight: 2, from: 'Depo şefi', title: 'Yeni Depo NVR\'ı hesaba ekle',
+          ticket: 'Yeni NVR takıldı (etiket bilgisi Şifre Kasası\'nda). Kurulumcu firma test için kendi Hik-Connect hesabına eklemiş olabilir, kendilerine ulaşamıyoruz.',
+          hint: 'Cihazlarım > Cihaz ekle: seri numarası (9 karakter, harfler büyük). "Başka bir hesaba eklenmiş" derse aynı yerel ağdan cihaz şifresiyle bağı kaldır (unbind), sonra doğrulama koduyla ekle.',
+          check: (S) => S.reals.depo2.bound === 'biz' && S.order.includes('depo2'), cards: ['kUnbind', 'kSerial'] },
+        { id: 'keremShare', at: 3, weight: 1, from: 'Güvenlik amiri Selin', title: 'Kerem\'e sadece Lobi',
+          ticket: 'Kerem bugün başladı. Ona yalnızca Lobi kamerasının canlı izlemesini paylaş. Kasa\'yı ve kayıtları görmemeli.',
+          hint: 'Paylaşım cihaz bazındadır: Merkez NVR\'ı paylaşırsan Kasa dahil bütün kanalları görür. Yalnızca Lobi Kamera\'yı, yalnızca "Canlı izleme" izniyle paylaş.',
+          check: (S) => S.shares.some((x) => x.to.startsWith('Kerem') && x.dev === 'lobi' && x.live && !x.pb) && !S.shares.some((x) => x.to.startsWith('Kerem') && x.dev !== 'lobi'),
+          cards: ['kPriv'] },
+        { id: 'subeBw', at: 7, weight: 2, from: 'Şube müdürü Ece', title: 'Şube görüntüsü açılmıyor',
+          ticket: 'Şube\'de internet bu akşam çok yavaş (yükleme hızı düşük). Şube Kasa\'yı HD açınca dönüp duruyor, sonra "bağlantı zaman aşımı".',
+          onAppear(S) { S.reals.sube.upload = 'low'; S.windows[2] = Object.assign(w('sube', 'kasa'), { q: 'hd' }); },
+          hint: 'Uzaktan izlemede yükleme hızı düşükse HD (ana akış) zaman aşımına uğrar. Penceredeki kaliteyi "Akıcı" (alt akış) yap.',
+          check: (S) => liveOk(S, 'sube:kasa'), cards: ['kBw'] },
+      ],
+    },
+    {
+      id: 'h4', name: 'Uzun Gece', par: 60,
+      intro: 'Son nöbet, her şey bir arada. En çok kamerayı kör bırakan arızadan başla. Şube\'yi aramak 15 dakika, gerçekten gerekiyorsa ara.',
+      setup(S) {
+        S.windows = [w('sube', 'kasa'), w('merkez', 'giris'), w('lobi', 'lobi'), w('merkez', 'kasa')];
+      },
+      incidents: [
+        { id: 'subeP2p', at: 2, weight: 2, from: 'Şube müdürü Ece', title: 'Şube çevrimdışı, ayarlar doğru',
+          onAppear(S) { S.routers.sube.p2pBlock = true; },
+          ticket: 'Şube\'de yeni modeme az önce "en yüksek güvenlik" profili seçildi. NVR\'ın ağ ayarlarına kimse dokunmadı ama Hik-Connect\'te çevrimdışı.',
+          hint: 'Cihaz ayarları doğruysa modemin güvenlik duvarı P2P/STUN trafiğini (6002, 6800, 8555, 9010, 9020) engelliyor olabilir. Şube\'yi ara, modemde P2P engelini kaldır ya da NVR için istisna tanımla.',
+          check: (S) => online(S, 'sube'), cards: ['kStun'] },
+        { id: 'pcReinstall', at: 0, weight: 4, from: 'Bilgi İşlem', title: 'Merkez görüntüleri şifre istiyor',
+          ticket: 'Bilgisayarı yeniden kurduk, Hik-Connect\'e tekrar girdik. Şimdi Merkez kameraları "görüntü şifreli, doğrulama kodu girin" diyor.',
+          onAppear(S) { S.codes = {}; },
+          hint: 'Program yeniden kurulunca kayıtlı doğrulama kodları silinir. Merkez NVR\'ın kodu cihaz etiketindedir (Araçlar > Etiketler). Pencerede "Kod gir" ile yaz.',
+          check: (S) => liveOk(S, 'merkez:giris'), cards: ['kVcode'] },
+        { id: 'lobiDns', at: 5, weight: 1, from: 'Bilgi İşlem (not)', title: 'Lobi yine bulutta yok',
+          ticket: 'Lobi\'de DHCP\'yi kapatıp IP\'yi elle yazdık. Kamera yerelde çalışıyor ama bulutta çevrimdışı.',
+          onAppear(S) { const n = S.reals.lobi.net; n.dhcp = false; n.dns1 = '0.0.0.0'; n.dns2 = '0.0.0.0'; },
+          hint: 'IP elle yazılınca DNS alanı boş kalabilir. Ağ testinde DNS çözülmüyorsa tercih edilen DNS\'i 8.8.8.8 yap.',
+          check: (S) => online(S, 'lobi'), cards: ['kDns'] },
+      ],
+    },
+  ];
+  const STEPS = {
+    lobiCode: [
+      ['"Görüntü şifreli" = bu kamera görüntüsünü bir doğrulama koduyla şifreliyor. Etiketteki kod (HWPLMA) sonradan değiştirilmiş.', 'live', '.win[data-key="lobi:lobi"]'],
+      ['Yeni kodu bul: Yerel Ağ & Saha > Şifre Kasası: "Lobi Kamera — doğrulama kodu DEĞİŞTİ": NAKTEV.', 'local', '#kasa'],
+      ['Canlı İzleme > Lobi penceresinde "Kod gir" > NAKTEV > Onayla.', 'live', '.win[data-key="lobi:lobi"] [data-code]'],
+    ],
+    aysePb: [
+      ['Paylaşım sekmesini aç: Ayşe\'ye Merkez NVR paylaşılmış ama yalnızca canlı izleme izniyle.', 'share', '[data-sl]'],
+      ['Ayşe satırında "Oynatma" kutusunu işaretle.', 'share', '[data-sp]'],
+      ['Aynı satırda "Kaydet"e bas.', 'share', '[data-ss]'],
+    ],
+    merkezDns: [
+      ['Kayıt yerelde sürüyorsa cihaz çalışıyor, sadece buluta çıkamıyor. Yerel Ağ & Saha > Cihaz: Merkez NVR > Şifre Merkez2024! > Giriş.', 'local', '#lDev, #lPw, #lIn'],
+      ['"Ağ testi" > "Testi çalıştır": ağ geçidi yanıt veriyor ama DNS çözmüyor. Eski sağlayıcının DNS\'i artık çalışmıyor.', 'local', '[data-lsec="test"], #tGo'],
+      ['"TCP/IP": Tercih edilen DNS 8.8.8.8, Alternatif DNS 8.8.4.4 yaz > Kaydet. Birkaç saniyede cihaz bulutta çevrimiçi olur.', 'local', '[data-lsec="net"], #nD1, #nSave'],
+    ],
+    subeReset: [
+      ['Şube\'deki cihaza bu bilgisayardan girilemez. Yerel Ağ & Saha > "Şube\'yi ara" (15 dk): personel cihazın arayüzünü açar, sen yönlendirirsin.', 'local', '#call'],
+      ['Cihaz: Şube NVR > Şifre Sube#2210 > Giriş.', 'local', '#lDev, #lPw, #lIn'],
+      ['"Platform Erişimi": "Etkin" kutusunu işaretle, doğrulama kodu yaz (ör. SUBE2026) > Kaydet. Kayıt durumu "Çevrimiçi" olur.', 'local', '[data-lsec="plat"], #pE, #pSave'],
+      ['Canlı İzleme > Şube penceresinde "Kod gir" > az önce yazdığın kod.', 'live', '[data-code="sube"]'],
+    ],
+    lobiGw: [
+      ['Yerel Ağ & Saha > Cihaz: Lobi Kamera > Şifre Lobi.4MP9 > Giriş.', 'local', '#lDev, #lPw, #lIn'],
+      ['"Ağ testi": ağ geçidi yanıt vermiyor. TCP/IP\'de ağ geçidi 192.168.1.254 yazılmış; merkez ağının ağ geçidi 192.168.1.1.', 'local', '[data-lsec="test"], #tGo'],
+      ['"TCP/IP": Varsayılan ağ geçidi 192.168.1.1 > Kaydet.', 'local', '[data-lsec="net"], #nG, #nSave'],
+    ],
+    merkezBlock: [
+      ['Merkez\'in ağ ayarları doğru. Bu sefer sorun modemde. Yerel Ağ & Saha > Modem: Merkez modemi.', 'local', '#rtSel'],
+      ['"Engellenen cihazlar" listesinde NVR\'ın MAC adresi (44:19:b6:2a:10:01) var.', 'local', '[data-unb]'],
+      ['"Engeli kaldır"a bas.', 'local', '[data-unb]'],
+    ],
+    addDepo: [
+      ['Cihazlarım > "Cihaz ekle".', 'dev', '#dAdd'],
+      ['Seri numarası: K77310452 (harfler büyük) > Ara. Bilgiler Yerel Ağ & Saha > Şifre Kasası\'nda.', 'dev', '#dAdd'],
+      ['"Başka bir hesaba eklenmiş" çıkar. Depo merkezde, aynı ağdasın: cihaz şifresi Depo2.2026! > "Bağı kaldır".', 'dev', '#dAdd'],
+      ['Doğrulama kodu RMQZSA > Ekle. Cihaz artık senin hesabında.', 'dev', '#dAdd'],
+    ],
+    keremShare: [
+      ['Paylaşım > Yeni paylaşım: Kişi "Kerem".', 'share', '#nTo'],
+      ['Cihaz: Lobi Kamera. Merkez NVR\'ı seçme: NVR paylaşılırsa Kasa dahil bütün kanalları görür.', 'share', '#nDev'],
+      ['"Canlı izleme" işaretli, "Oynatma" boş kalsın > Paylaş.', 'share', '#nL, #nP, #nGo'],
+      ['Yanlışlıkla Kerem\'e Merkez NVR paylaştıysan o satırda "Kaldır"a bas.', 'share', '[data-sd]'],
+    ],
+    subeBw: [
+      ['Şube Kasa penceresi HD (ana akış) açık. Şube\'nin yavaş interneti bunu taşıyamıyor.', 'live', '.win[data-key="sube:kasa"] [data-q$="|hd"]'],
+      ['Aynı pencerede "Akıcı"ya bas (alt akış, daha az veri).', 'live', '.win[data-key="sube:kasa"] [data-q$="|smooth"]'],
+    ],
+    subeP2p: [
+      ['NVR\'ın ayarlarına kimse dokunmadı; yeni modemin güvenlik profili bulut (P2P) trafiğini engelliyor olabilir. Şube modemine ulaşmak için "Şube\'yi ara".', 'local', '#call'],
+      ['Modem: "Şube modemi" seç. Güvenlik profili "En yüksek: P2P/UDP engelli".', 'local', '#rtSel'],
+      ['"Standarda al (P2P izin ver)"e bas.', 'local', '#p2p'],
+    ],
+    pcReinstall: [
+      ['Program yeniden kurulunca kayıtlı doğrulama kodları silinir. Merkez NVR\'ın kodu etikette: Yerel Ağ & Saha > Cihaz etiketleri: KZRTQB.', 'local', '#etiket'],
+      ['Canlı İzleme > Merkez penceresinde "Kod gir" > KZRTQB > Onayla. Aynı NVR\'ın bütün pencereleri açılır.', 'live', '[data-code="merkez"]'],
+    ],
+    lobiDns: [
+      ['Yerel Ağ & Saha > Cihaz: Lobi Kamera > Şifre Lobi.4MP9 > Giriş.', 'local', '#lDev, #lPw, #lIn'],
+      ['"Ağ testi": DNS çözülmüyor. IP elle yazılınca DNS 0.0.0.0 kalmış.', 'local', '[data-lsec="test"], #tGo'],
+      ['"TCP/IP": Tercih edilen DNS 8.8.8.8, Alternatif DNS 8.8.4.4 > Kaydet.', 'local', '[data-lsec="net"], #nD1, #nSave'],
+    ],
+  };
+  function w(dev, ch) { return { dev, ch, q: 'smooth' }; }
+
+  const CARDS = {
+    kVcode: ['Doğrulama kodu', 'Görüntü şifrelemesi açıkken canlı izleme ve oynatma doğrulama kodu ister. Kod cihaz etiketinde yazar (genellikle 6 büyük harf). Platform Erişimi\'nden değiştirildiyse etiketteki artık geçmez; yeni kodu cihazın yerel arayüzünden görüp değiştirebilirsin. Program yeniden kurulunca kodları yeniden girmen gerekir.'],
+    kShare: ['Paylaşım izinleri', 'Paylaşılan kişi yalnızca verdiğin izinleri görür: canlı izleme ve oynatma ayrı izinlerdir. "Kayıtları göremiyorum" diyen kişide çoğunlukla oynatma izni eksiktir.'],
+    kDns: ['Bulutta çevrimdışı · DNS', 'Cihaz yerel ağda çalışıp Hik-Connect\'te çevrimdışıysa önce DNS\'e bak. Hikvision önerisi: tercih edilen DNS 8.8.8.8; alternatif olarak 8.8.4.4, 1.1.1.1 ya da ağ geçidi. Ağ testiyle ağ geçidine ve DNS\'e ping at.'],
+    kPlat: ['Platform Erişimi (Hik-Connect)', 'Fabrika ayarına dönen cihazda Platform Erişimi kapalı gelir. Yerel arayüzde Ağ > Gelişmiş > Platform Erişimi\'ni etkinleştir, doğrulama kodu belirle ve kayıt durumunun "Çevrimiçi" olduğunu gör. Sunucu adresi bölgeye göre (ör. dev.hik-connect.com) gelir.'],
+    kGw: ['Ağ geçidi yanlışsa', 'Sabit IP\'de ağ geçidi yanlış yazılırsa cihaz yerel ağda görünür ama internete, yani buluta çıkamaz. Ağ geçidini aynı ağdaki bilgisayarınkiyle aynı yap (bilgisayarda ipconfig ile görülür).'],
+    kBlock: ['Modem engeli', 'Modemin "engellenen cihazlar" listesi ya da güvenlik ayarları cihazın internete çıkmasını engelleyebilir. NVR\'ın MAC adresi listedeyse engeli kaldır.'],
+    kUnbind: ['Başka hesaba eklenmiş cihaz', 'Cihaz başka bir Hik-Connect hesabına eklenmişse önce o hesaptan silinmesi gerekir. Silinemiyorsa, cihazla aynı yerel ağdayken cihaz şifresiyle "Bağı kaldır" (unbind) yapılır. Sonra seri numarası ve doğrulama koduyla kendi hesabına eklersin.'],
+    kSerial: ['Seri numarası', 'Hik-Connect\'e elle eklerken cihaz etiketindeki 9 karakterlik seri numarasını yaz; harfleri büyük yaz.'],
+    kPriv: ['En az yetkiyle paylaş', 'Paylaşım cihaz bazındadır: bir NVR\'ı paylaşırsan karşı taraf bütün kanallarını görür. Yalnızca gereken cihazı, yalnızca gereken izinle (ör. sadece canlı) paylaş.'],
+    kBw: ['Yavaş internet · Akıcı mod', 'Uzaktan izlemede görüntü karşı tarafın yükleme hızıyla gelir. Hız düşükse HD (ana akış) takılır ya da zaman aşımına uğrar; "Akıcı" (alt akış) seç.'],
+    kStun: ['Güvenlik duvarı ve P2P', 'Cihaz ayarları doğru ama yine çevrimdışıysa modem/güvenlik duvarı P2P trafiğini engelliyor olabilir. Hikvision\'ın listelediği portlar: 6002, 6800, 8555, 9010, 9020. Güvenlik profilini gevşet ya da NVR\'ın IP\'si için istisna tanımla.'],
+  };
+
+  // ---------- Durum ----------
+  function newShift(idx) {
+    const S = Object.assign(baseWorld(), { shift: idx, clock: 0, blind: 0, rebootLoss: 0, penalty: 0, penalties: [], lock: {}, attempts: {}, reboot: {}, log: [], hintsUsed: 0, done: false, newTickets: [], local: null });
+    S.incidents = SHIFTS[idx].incidents.map((d) => ({ id: d.id, state: 'pending', at: d.at }));
+    SHIFTS[idx].setup(S);
+    appear(S);
+    return S;
+  }
+  const defOf = (S, id) => SHIFTS[S.shift].incidents.find((d) => d.id === id);
+  const log = (S, kind, text) => S.log.push({ t: S.clock, kind, text });
+  function appear(S) {
+    for (const inc of S.incidents) {
+      if (inc.state !== 'pending' || inc.at > S.clock) continue;
+      const d = defOf(S, inc.id);
+      if (d.onAppear && d.onAppear(S) === false) { inc.state = 'skipped'; continue; }
+      inc.state = 'open'; inc.openedAt = S.clock; S.newTickets.push(inc.id); log(S, 'ticket', 'Yeni bildirim: ' + d.title);
+    }
+  }
+  function checkAll(S) {
+    for (const inc of S.incidents) if (inc.state === 'open' && defOf(S, inc.id).check(S)) { inc.state = 'solved'; inc.solvedAt = S.clock; log(S, 'ok', 'Çözüldü: ' + defOf(S, inc.id).title); }
+    if (!S.done && S.incidents.every((i) => i.state === 'solved' || i.state === 'skipped')) { S.done = true; log(S, 'ok', 'Bütün bildirimler kapandı. Nöbet tamam.'); }
+  }
+  function advance(S, mins) {
+    for (let i = 0; i < mins; i++) {
+      S.clock++;
+      for (const inc of S.incidents) if (inc.state === 'open') S.blind += defOf(S, inc.id).weight;
+      for (const [id, until] of Object.entries(S.reboot)) if (until >= S.clock) S.rebootLoss += S.reals[id].channels.length;
+      for (const [id, until] of Object.entries(S.lock)) if (until && until <= S.clock) { S.lock[id] = 0; log(S, 'info', S.reals[id].name + ': kilit süresi doldu.'); }
+      appear(S); checkAll(S);
+    }
+  }
+  function act(S, mins, fn) {
+    if (S.done) return { err: 'Nöbet bitti.' };
+    advance(S, mins);
+    const res = fn ? fn() : undefined;
+    checkAll(S);
+    if (!S.done && !S.incidents.some((i) => i.state === 'open')) {
+      const next = S.incidents.filter((i) => i.state === 'pending').map((i) => i.at).sort((a, b) => a - b)[0];
+      if (next !== undefined && next > S.clock) { log(S, 'info', 'Sakin dakikalar... ' + fmt(START + next) + '\'e kadar beklendi.'); advance(S, next - S.clock); }
+    }
+    return res;
+  }
+  const score = (S) => S.blind + S.rebootLoss + S.penalty;
+
+  // ---------- Ağ durumu ----------
+  const isUp = (S, r) => r.power && !(S.reboot[r.id] >= S.clock);
+  const dnsOk = (r) => GOOD_DNS.includes(r.net.dns1) || r.net.dns1 === GW[r.site] || GOOD_DNS.includes(r.net.dns2) || r.net.dns2 === GW[r.site];
+  function status(S, r) {
+    const rt = S.routers[r.site];
+    const t = { up: isUp(S, r), gw: r.net.gw === GW[r.site], dns: dnsOk(r), blocked: rt.blocked.some((b) => b.id === r.id), p2p: !rt.p2pBlock, hc: r.hc.enabled };
+    t.internet = t.up && t.gw && !t.blocked;
+    t.online = t.internet && t.dns && t.p2p && t.hc;
+    return t;
+  }
+  function evalWin(S, w) {
+    if (!w) return null;
+    const r = S.reals[w.dev];
+    if (!r || r.bound !== 'biz' || !S.order.includes(r.id)) return { err: 'gone' };
+    const ch = r.channels.find((c) => c.id === w.ch);
+    const key = r.id + ':' + w.ch;
+    if (!status(S, r).online) return { err: 'offline', key };
+    if (r.enc && S.codes[r.id] !== r.vcode) return { err: S.codes[r.id] ? 'badcode' : 'needcode', key };
+    if (w.q === 'hd' && r.upload === 'low') return { err: 'timeout', key };
+    return { ok: true, key, r, ch };
+  }
+  const ERR = {
+    gone: ['Cihaz hesapta yok', 'Bu cihaz hesabınızdan kaldırılmış.'],
+    offline: ['Cihaz çevrimdışı', 'Cihaz Hik-Connect sunucusuna bağlı değil.'],
+    needcode: ['Görüntü şifreli', 'Doğrulama kodunu girin.'],
+    badcode: ['Doğrulama kodu yanlış', 'Girilen kod cihazın kodu ile eşleşmiyor.'],
+    timeout: ['Bağlantı zaman aşımı', 'Ağ yavaş. Daha düşük bir kalite deneyin.'],
+  };
+
+  // ---------- Eylemler ----------
+  function addCheck(S, serial) {
+    serial = String(serial).trim();
+    const r = Object.values(S.reals).find((x) => x.serial === serial);
+    if (!r) return { err: /[a-z]/.test(serial) && Object.values(S.reals).some((x) => x.serial === serial.toUpperCase()) ? 'Cihaz bulunamadı. Seri numarasındaki harfleri büyük yazın.' : 'Cihaz bulunamadı. Seri numarasını etiketten kontrol edin (9 karakter).' };
+    if (r.bound === 'biz' && S.order.includes(r.id)) return { err: 'Bu cihaz zaten hesabınızda.' };
+    if (!status(S, r).online) return { err: 'Cihaz çevrimdışı. Eklemek için cihaz Hik-Connect\'e bağlı olmalı.' };
+    if (r.bound && r.bound !== 'biz') return { bound: true, id: r.id };
+    return { needCode: true, id: r.id };
+  }
+  const reachLocal = (S, r) => (r.site === 'hq' || S.subeCall) && isUp(S, r);
+  const A = {
+    openLive(S, slot, dev, ch) { return act(S, 1, () => { const p = S.windows[slot]; S.windows[slot] = { dev, ch, q: p ? p.q : 'smooth' }; const r = evalWin(S, S.windows[slot]); if (r && r.err) log(S, 'bad', 'Canlı izleme: ' + ERR[r.err][0] + ' — ' + ERR[r.err][1]); return r; }); },
+    closeLive(S, slot) { S.windows[slot] = null; checkAll(S); },
+    setQ(S, slot, q) { return act(S, 0, () => { if (S.windows[slot]) S.windows[slot].q = q; }); },
+    enterCode(S, dev, code) {
+      return act(S, 1, () => {
+        code = String(code).trim();
+        S.codes[dev] = code;
+        const ok = code === S.reals[dev].vcode;
+        log(S, ok ? 'ok' : 'bad', S.reals[dev].name + ': doğrulama kodu ' + (ok ? 'kabul edildi.' : 'yanlış.'));
+        return { ok };
+      });
+    },
+    refresh(S) { return act(S, 1, () => log(S, 'info', 'Cihaz listesi yenilendi.')); },
+    addDevice(S, serial) {
+      return act(S, 1, () => {
+        const r0 = addCheck(S, serial); if (r0.err) log(S, 'bad', 'Cihaz ekleme: ' + r0.err); return r0;
+      });
+    },
+    unbind(S, id, pass) {
+      return act(S, 2, () => {
+        const r = S.reals[id];
+        if (!reachLocal(S, r)) { log(S, 'bad', 'Bağ kaldırma: cihazla aynı yerel ağda olmalısınız.'); return { err: 'Bağı kaldırmak için cihazla aynı yerel ağda olmalısınız.' }; }
+        if (S.lock[id] > S.clock) return { err: 'Cihaz kullanıcısı kilitli. Biraz bekleyin.' };
+        if (pass !== r.pass) {
+          S.attempts[id] = (S.attempts[id] || 0) + 1;
+          if (S.attempts[id] >= LOCK_AFTER) { S.attempts[id] = 0; S.lock[id] = S.clock + LOCK_MIN; log(S, 'bad', r.name + ': çok fazla hatalı şifre, ' + LOCK_MIN + ' dk kilitlendi.'); }
+          log(S, 'bad', r.name + ': Cihaz şifresi yanlış.'); return { err: 'Cihaz şifresi yanlış.' };
+        }
+        S.attempts[id] = 0; r.bound = null; log(S, 'ok', r.name + ': eski hesapla bağı kaldırıldı.');
+        return { ok: true };
+      });
+    },
+    confirmAdd(S, id, code) {
+      return act(S, 1, () => {
+        const r = S.reals[id];
+        if (String(code).trim() !== r.vcode) { log(S, 'bad', r.name + ': doğrulama kodu yanlış.'); return { err: 'Doğrulama kodu yanlış.' }; }
+        r.bound = 'biz'; if (!S.order.includes(id)) S.order.push(id); S.codes[id] = r.vcode;
+        log(S, 'ok', r.name + ' hesaba eklendi.');
+        return { ok: true };
+      });
+    },
+    removeDevice(S, id) { return act(S, 0, () => { S.order = S.order.filter((x) => x !== id); S.reals[id].bound = null; S.windows = S.windows.map((w) => (w && w.dev === id ? null : w)); }); },
+    saveShare(S, data) {
+      return act(S, 2, () => {
+        let sh = S.shares.find((x) => x.id === data.id) || S.shares.find((x) => x.to === data.to && x.dev === data.dev);
+        if (!sh) { sh = { id: Date.now() % 100000 + S.shares.length }; S.shares.push(sh); }
+        Object.assign(sh, { to: data.to, dev: data.dev, live: !!data.live, pb: !!data.pb });
+        if (data.to.startsWith('Kerem') && data.dev === 'merkez' && !S.penalties.some((p) => p.id === 'priv')) {
+          S.penalty += PRIV_PENALTY; S.penalties.push({ id: 'priv', text: 'Gizlilik: Kerem Kasa Odası\'nı görebiliyor', pts: PRIV_PENALTY });
+          log(S, 'bad', 'Merkez NVR paylaşıldı: Kerem artık Kasa Odası dahil bütün kanalları görüyor! (+' + PRIV_PENALTY + ' ceza)');
+        }
+        log(S, 'info', 'Paylaşım kaydedildi: ' + data.to + ' → ' + S.reals[data.dev].name);
+        return { ok: true };
+      });
+    },
+    delShare(S, id) { return act(S, 1, () => { S.shares = S.shares.filter((x) => x.id !== id); }); },
+    callSube(S) { return act(S, CALL_MIN, () => { S.subeCall = true; log(S, 'info', 'Şube personeli bilgisayarın başında: yerel arayüz ve modem ekranı açık.'); }); },
+    localLogin(S, id, pass) {
+      return act(S, 1, () => {
+        const r = S.reals[id];
+        if (!r.power) return { err: 'Cihaz yanıt vermiyor.' };
+        if (!reachLocal(S, r)) { log(S, 'bad', 'Şube cihazına buradan ulaşılamaz.'); return { err: r.site === 'sube' ? 'Şube\'nin yerel ağına buradan ulaşılamaz. Önce Şube\'yi ara.' : 'Cihaz yanıt vermiyor.' }; }
+        if (S.lock[id] > S.clock) return { err: 'Kullanıcı kilitli (çok fazla hatalı giriş).' };
+        if (pass !== r.pass) {
+          S.attempts[id] = (S.attempts[id] || 0) + 1;
+          if (S.attempts[id] >= LOCK_AFTER) { S.attempts[id] = 0; S.lock[id] = S.clock + LOCK_MIN; log(S, 'bad', r.name + ': çok fazla hatalı giriş, ' + LOCK_MIN + ' dk kilitlendi.'); }
+          log(S, 'bad', r.name + ': yerel arayüz şifre hatalı.'); return { err: 'Kullanıcı adı veya şifre hatalı.' };
+        }
+        S.attempts[id] = 0; S.local = id; return { ok: true };
+      });
+    },
+    localSet(S, fn, mins) {
+      return act(S, mins === undefined ? 2 : mins, () => {
+        const r = S.reals[S.local];
+        if (!r || !reachLocal(S, r)) return { err: 'Cihaz yanıt vermiyor.' };
+        return fn(r) || { ok: true };
+      });
+    },
+    netTest(S) {
+      return act(S, 1, () => {
+        const r = S.reals[S.local]; const t = status(S, r);
+        const res = { gw: t.up && t.gw && !t.blocked, dns: t.internet && t.dns, server: t.online || (t.internet && t.dns && t.hc && !t.p2p ? 'p2p' : false) };
+        log(S, 'info', r.name + ' ağ testi: ağ geçidi ' + (res.gw ? 'yanıt verdi' : 'yanıt yok') + ', DNS ' + (res.dns ? 'çözdü' : 'çözemedi') + '.');
+        return res;
+      });
+    },
+    reboot(S, id) { S.reboot[id] = S.clock + REBOOT_MIN; S.lock[id] = 0; if (S.local === id) S.local = null; log(S, 'warn', S.reals[id].name + ' yeniden başlıyor (' + REBOOT_MIN + ' dk).'); },
+    routerSet(S, site, fn) {
+      return act(S, 2, () => {
+        if (site === 'sube' && !S.subeCall) { log(S, 'bad', 'Şube modemine buradan ulaşılamaz.'); return { err: 'Şube modemine buradan ulaşılamaz. Önce Şube\'yi ara.' }; }
+        fn(S.routers[site]); return { ok: true };
+      });
+    },
+    wait(S, m) { return act(S, m, () => log(S, 'info', m + ' dakika beklendi.')); },
+    hint(S, id) { return act(S, HINT_MIN, () => { S.hintsUsed++; S.incidents.find((i) => i.id === id).hinted = true; }); },
+  };
+
+  root.GAME = { STEPS, SHIFTS, CARDS, ERR, A, newShift, evalWin, status, score, fmt, START, GW, defOf, isUp, reachLocal, CALL_MIN, REBOOT_MIN, HINT_MIN };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// Hik-Connect (bilgisayar) Arıza Nöbeti — arayüz. Özgün, Hik-Connect masaüstü/web portalından esinlenen görünüm.
+(function () {
+  'use strict';
+  const G = window.GAME, A = G.A;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const app = document.getElementById('app');
+  const KEY = 'hikconnect-ariza-nobeti-v1';
+  let P = load(), S = null, UI = null, seen = 0;
+  function load() { let p; try { p = JSON.parse(localStorage.getItem(KEY)); } catch (e) { p = null; } p = p || { stars: {}, best: {}, cards: [] }; if (p.tutor === undefined) p.tutor = true; p.done = p.done || {}; return p; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* yok */ } }
+  const starsHtml = (n) => '<span class="stars" aria-label="' + n + ' yıldız">' + '★'.repeat(n) + '<span class="e">' + '★'.repeat(3 - n) + '</span></span>';
+  const starsFor = (sc, par) => (sc <= par ? 3 : sc <= Math.round(par * 1.8) ? 2 : 1);
+  const cost = (m) => '<span class="cost">' + m + ' dk</span>';
+  const T = (m) => G.fmt(G.START + m);
+  const acct = () => S.order.map((id) => S.reals[id]).filter((r) => r.bound === 'biz');
+  const openCount = () => S.incidents.filter((i) => i.state === 'open').length;
+
+  // ================= Başlangıç =================
+  function startScreen() {
+    S = null; stopAnim(); { const c = document.getElementById('coach'); if (c) c.remove(); document.body.classList.remove('has-coach'); }
+    const unlocked = (i) => i === 0 || P.stars[G.SHIFTS[i - 1].id] || P.done[G.SHIFTS[i - 1].id];
+    app.innerHTML = `<div class="start"><div class="startbox">
+      <div class="brand" style="margin-bottom:18px"><span class="mark hc"></span><div>Hik-Connect · Arıza Nöbeti<small>Bulut izleme eğitim simülasyonu (bilgisayar sürümü)</small></div></div>
+      <h1>Kamera bulutta yok. Neden?</h1>
+      <p class="lead">Kameraları bilgisayardaki Hik-Connect hesabından izliyorsun. "Çevrimdışı", "görüntü şifreli", "başka hesaba eklenmiş" uyarılarının arkasındaki gerçek sebebi bul: cihazın ağ ayarı, doğrulama kodu, modem ya da paylaşım izni. Her eylem dakika harcar. Kör kalan her kamera dakikası puana yazılır: düşük puan iyidir.</p>
+      <div class="modebox"><div><b>Öğretici mod ${P.tutor ? 'açık' : 'kapalı'}</b><span>${P.tutor ? 'Her arızada rehber, hatanın ne demek olduğunu ve çözümü adım adım anlatır. İlk kez oynayanlar için.' : 'Sınav modu: rehber yok, ipucu 5 dakikaya mal olur, yıldız kazanırsın.'}</span></div><button id="modeT">${P.tutor ? 'Sınav moduna geç' : 'Öğretici modu aç'}</button></div>
+      <div class="shifts">${G.SHIFTS.map((s, i) => `<button class="shiftbtn" data-shift="${i}" ${unlocked(i) ? '' : 'disabled'}><span class="n">Nöbet ${i + 1}</span><b>${esc(s.name)}</b>
+        ${!P.stars[s.id] && P.done[s.id] ? '<span class="ok" style="font-size:12.5px">Öğretici modda bitti ✓</span>' : ''}${P.stars[s.id] ? starsHtml(P.stars[s.id]) + '<span class="dim" style="font-size:12px">En iyi: ' + P.best[s.id] + ' puan</span>' : unlocked(i) ? '<span class="dim" style="font-size:12px">Hedef ≤ ' + s.par + ' puan</span>' : '<span class="dim" style="font-size:12px">Önceki nöbeti bitir</span>'}</button>`).join('')}</div>
+      <div class="rules">
+        <div><b>Zaman gerçek bir kaynak</b>Kod girmek 1 dk, ayar kaydetmek 2 dk, Şube\'yi telefonla aramak 15 dk, ipucu 5 dk.</div>
+        <div><b>Yanlış hamle bedel öder</b>Cihaz şifresini tahmin etmek kilitler. Yanlış kişiye fazla yetki vermek gizlilik cezası yazar.</div>
+        <div><b>Saha Kılavuzu dolar</b>Çözdüğün her arıza, gerçek sahada işine yarayacak bir kart açar. Kartlar Hikvision\'ın belgelerine dayanır.</div>
+      </div>
+      <div class="row" style="margin-top:18px"><button id="openGuide">Saha Kılavuzu (${P.cards.length}/${Object.keys(G.CARDS).length})</button></div>
+      <p class="dim" style="font-size:12px;margin-top:18px">Bu bir eğitim simülasyonudur. Arayüz Hik-Connect\'in bilgisayar sürümünden esinlenir, Hikvision\'ın resmi bir ürünü değildir. Cihazlar, kişiler, seri numaraları ve şifreler kurgusaldır. Telefonda da oynanır.</p>
+    </div></div>`;
+    app.querySelectorAll('[data-shift]').forEach((b) => (b.onclick = () => beginShift(Number(b.dataset.shift))));
+    $('#openGuide').onclick = guideModal;
+    $('#modeT').onclick = () => { P.tutor = !P.tutor; save(); startScreen(); };
+  }
+  function beginShift(i) {
+    S = G.newShift(i);
+    UI = { tab: 'live', sel: 0, msg: null, shMsg: null, loc: { dev: 'merkez', sec: 'net', msg: null, test: null }, rt: 'hq', rtMsg: null };
+    seen = 0; coachReset();
+    const sh = G.SHIFTS[i];
+    modal(`<h2>Nöbet ${i + 1}: ${esc(sh.name)}</h2><p>${esc(sh.intro)}</p><p class="dim" style="font-size:13px">Saat 22:00. Hedef: ≤ ${sh.par} kör nokta puanı.</p>${P.tutor ? '<p class="msg info" style="font-size:13px">Öğretici mod açık: Rehber kutusu her arızayı adım adım anlatacak. Okuyup "Geç"e bas.</p>' : ''}<div class="actions">${P.tutor ? '<button id="tourB">Önce programı tanı</button>' : ''}<button class="primary" data-close>Nöbete başla</button></div>`, (m) => { if ($('#tourB', m)) $('#tourB', m).onclick = () => tour(0); });
+    render();
+  }
+
+  // ================= Kabuk =================
+  function render() {
+    if (!S) return;
+    const keep = $('.view') ? $('.view').scrollTop : 0;
+    const sh = G.SHIFTS[S.shift];
+    app.innerHTML = `<header class="top">
+      <div class="brand"><span class="mark hc"></span><div>Hik-Connect · Arıza Nöbeti<small>Nöbet ${S.shift + 1}: ${esc(sh.name)}</small></div></div>
+      <div class="grow"></div>
+      <div class="stat"><b>${T(S.clock)}</b><span>saat</span></div>
+      <div class="stat"><b class="${G.score(S) > sh.par ? 'warn' : ''}">${G.score(S)}</b><span>kör nokta puanı · hedef ≤ ${sh.par}</span></div>
+      <div class="topbtns"><button id="bWait">Bekle${cost(5)}</button><button id="bGuide">Kılavuz</button><button id="bMenu" class="ghost">Nöbetler</button></div>
+    </header>
+    <div class="main" data-view="${UI.tab}">
+      <aside class="side"><section><h4>Bildirimler</h4>${ticketsHtml()}</section><section style="border-top:1px solid var(--line)"><h4>Hesabımdaki cihazlar</h4>${treeHtml()}</section></aside>
+      <div class="center">
+        <nav class="tabs" role="tablist">${[['side', 'Bildirimler' + (openCount() ? ' (' + openCount() + ')' : '')], ['live', 'Canlı İzleme'], ['dev', 'Cihazlarım'], ['share', 'Paylaşım'], ['local', 'Yerel Ağ & Saha']].map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${UI.tab === k}">${l}</button>`).join('')}</nav>
+        <div class="view">${viewHtml()}</div>
+      </div>
+    </div>
+    <div class="logbar" aria-live="polite">${S.log.slice(-40).map((l) => `<div class="lg-${l.kind}"><span class="t">${T(l.t)}</span>${esc(l.text)}</div>`).join('')}</div>`;
+    $('.logbar').scrollTop = 1e6; $('.view').scrollTop = keep;
+    bindShell(); bindView(); startAnim();
+    if (S.newTickets.length > seen) { const f = S.newTickets.slice(seen); seen = S.newTickets.length; if (S.clock > 0) toast('Yeni bildirim: ' + f.map((id) => G.defOf(S, id).title).join(', ')); }
+    coachAfterRender();
+    if (S.done && !S.endShown) { S.endShown = true; setTimeout(endModal, 500); }
+  }
+  function ticketsHtml() {
+    const order = { open: 0, solved: 1 };
+    const list = S.incidents.filter((i) => i.state === 'open' || i.state === 'solved').sort((a, b) => order[a.state] - order[b.state]);
+    const pend = S.incidents.filter((i) => i.state === 'pending').length;
+    return list.map((inc) => {
+      const d = G.defOf(S, inc.id);
+      return `<div class="ticket ${inc.state}"><div class="h"><b>${esc(d.title)}</b><span class="w">${T(inc.openedAt)}</span></div><div class="from">${esc(d.from)}</div>
+        ${inc.state === 'open' ? `<p>${esc(d.ticket)}</p><div class="row" style="justify-content:space-between"><span class="w">${d.weight} kanal kör · +${d.weight}/dk</span>${inc.hinted || P.tutor ? '' : `<button class="sm ghost" data-hint="${inc.id}">Kıdemliye sor${cost(G.HINT_MIN)}</button>`}</div>${inc.hinted ? `<div class="hintbox">${esc(d.hint)}</div>` : ''}`
+        : `<div class="w ok" style="margin-top:4px">Çözüldü · ${T(inc.solvedAt)}</div>`}</div>`;
+    }).join('') + (pend ? `<div class="dim" style="font-size:12px">Gece uzun… ${pend} bildirim daha gelebilir.</div>` : '');
+  }
+  function treeHtml() {
+    const devs = acct();
+    if (!devs.length) return '<p class="dim">Hesapta cihaz yok.</p>';
+    return '<ul class="tree">' + devs.map((r) => {
+      const on = G.status(S, r).online;
+      return `<li><div class="dev"><span class="dot ${on ? 'on' : 'off'}"></span>${esc(r.name)}</div>${r.channels.map((c) => `<button class="chan" data-open="${r.id}|${c.id}"><span class="camico"></span>${esc(c.name)}</button>`).join('')}</li>`;
+    }).join('') + '</ul>';
+  }
+  function bindShell() {
+    app.querySelectorAll('.tabs [data-tab]').forEach((b) => (b.onclick = () => { UI.tab = b.dataset.tab; render(); }));
+    $('#bWait').onclick = () => { A.wait(S, 5); render(); };
+    $('#bGuide').onclick = guideModal;
+    $('#bMenu').onclick = () => modal(`<h2>Nöbetten çık?</h2><p>Bu nöbetteki ilerleme kaybolur.</p><div class="actions"><button data-close>Nöbete dön</button><button class="danger" id="quit">Nöbetlere dön</button></div>`, (m) => { $('#quit', m).onclick = () => { closeModal(); startScreen(); }; });
+    app.querySelectorAll('[data-hint]').forEach((b) => (b.onclick = () => { A.hint(S, b.dataset.hint); render(); }));
+    app.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => { const [d, c] = b.dataset.open.split('|'); UI.tab = 'live'; A.openLive(S, UI.sel, d, c); render(); }));
+  }
+  function viewHtml() {
+    if (UI.tab === 'side') return `<div class="sideview"><h4>Bildirimler</h4>${ticketsHtml()}<h4 style="margin-top:14px">Hesabımdaki cihazlar</h4>${treeHtml()}</div>`;
+    return ({ live: liveHtml, dev: devHtml, share: shareHtml, local: localHtml })[UI.tab]();
+  }
+  function bindView() { ({ side: () => {}, live: bindLive, dev: bindDev, share: bindShare, local: bindLocal })[UI.tab](); }
+
+  // ================= Canlı =================
+  function liveHtml() {
+    return `<div class="livehead"><h3 style="font-size:15px">Canlı izleme</h3><span class="dim" style="font-size:12.5px">Seçili pencere: ${UI.sel + 1}. Kanal açmak 1 dk. Akıcı = alt akış, HD = ana akış.</span></div>
+      <div class="grid4">${S.windows.map((w, i) => winHtml(w, i)).join('')}</div>`;
+  }
+  function winHtml(w, i) {
+    const sel = UI.sel === i ? ' sel' : '';
+    if (!w) return `<div class="win${sel}" data-win="${i}"><button class="empty" data-pick="${i}">Pencere ${i + 1} boş<br><span>Kanal seçmek için dokun · 1 dk</span></button></div>`;
+    const r = G.evalWin(S, w); const dev = S.reals[w.dev]; const ch = dev.channels.find((c) => c.id === w.ch);
+    const codeBtn = r.err === 'needcode' || r.err === 'badcode' ? `<button class="sm primary" data-code="${w.dev}">Kod gir</button>` : '';
+    const bar = `<div class="bar"><span class="nm">${esc(dev.name)} · ${esc(ch ? ch.name : w.ch)}</span>${codeBtn}
+      <button class="sm ${w.q === 'smooth' ? 'on' : ''}" data-q="${i}|smooth">Akıcı</button><button class="sm ${w.q === 'hd' ? 'on' : ''}" data-q="${i}|hd">HD</button>
+      <button class="sm" data-pick="${i}">Kanal</button><button class="sm" data-closew="${i}" aria-label="Pencereyi kapat">✕</button></div>`;
+    if (r.ok) return `<div class="win${sel}" data-win="${i}" data-key="${esc(r.key)}"><canvas data-scene="${esc(w.dev + ':' + w.ch)}" data-stream="${w.q === 'hd' ? 'main' : 'sub'}" width="480" height="270"></canvas><div class="osd">${T(S.clock)}:00 · bulut</div><div class="osd2">${esc(ch.name)}</div>${bar}</div>`;
+    const [a, b] = G.ERR[r.err];
+    return `<div class="win${sel}" data-win="${i}" data-key="${esc(r.key || '')}"><div class="err"><b>${esc(a)}</b><span>${esc(b)}</span></div>${bar}</div>`;
+  }
+  function bindLive() {
+    app.querySelectorAll('[data-win]').forEach((el) => (el.onclick = (ev) => { if (ev.target.closest('button')) return; UI.sel = Number(el.dataset.win); render(); }));
+    app.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { const [i, q] = b.dataset.q.split('|'); UI.sel = Number(i); A.setQ(S, Number(i), q); render(); }));
+    app.querySelectorAll('[data-closew]').forEach((b) => (b.onclick = () => { A.closeLive(S, Number(b.dataset.closew)); render(); }));
+    app.querySelectorAll('button[data-pick]').forEach((b) => (b.onclick = () => pickChannel(Number(b.dataset.pick))));
+    app.querySelectorAll('[data-code]').forEach((b) => (b.onclick = () => codeModal(b.dataset.code)));
+  }
+  function codeModal(dev) {
+    const r = S.reals[dev];
+    modal(`<h2>Görüntü şifreli</h2><p>${esc(r.name)} için doğrulama kodunu girin. Kod cihaz etiketinde yazar ya da cihazın Platform Erişimi ayarında belirlenmiştir.</p>
+      <label>Doğrulama kodu<input id="vc" class="mono" autocomplete="off" autocapitalize="characters"></label><div id="vm"></div>
+      <div class="actions"><button data-close>Vazgeç</button><button class="primary" id="vgo">Onayla${cost(1)}</button></div>`, (m) => {
+      $('#vgo', m).onclick = () => { const res = A.enterCode(S, dev, $('#vc', m).value); if (res && res.ok) { closeModal(); render(); } else { $('#vm', m).innerHTML = '<div class="msg bad">Doğrulama kodu yanlış.</div>'; renderBehind(); } };
+    });
+  }
+  function pickChannel(slot) {
+    UI.sel = slot;
+    const list = acct().map((r) => `<div class="pickdev"><b><span class="dot ${G.status(S, r).online ? 'on' : 'off'}"></span> ${esc(r.name)}</b>${r.channels.map((c) => `<button data-pk="${r.id}|${c.id}">${esc(c.name)}</button>`).join('')}</div>`).join('');
+    modal(`<h2>Pencere ${slot + 1} için kanal seç</h2>${list}<p class="dim" style="font-size:12.5px">Kanal açmak 1 dk sürer.</p><div class="actions"><button data-close>Vazgeç</button></div>`, (m) => {
+      m.querySelectorAll('[data-pk]').forEach((b) => (b.onclick = () => { const [d, c] = b.dataset.pk.split('|'); closeModal(); A.openLive(S, slot, d, c); render(); }));
+    });
+  }
+  let animId = 0;
+  function stopAnim() { cancelAnimationFrame(animId); }
+  function startAnim() {
+    stopAnim();
+    const cs = Array.from(app.querySelectorAll('canvas[data-scene]')); if (!cs.length) return;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t0 = performance.now();
+    const f = (now) => { for (const c of cs) draw(c, (now - t0) / 1000); if (!reduce) animId = requestAnimationFrame(f); };
+    animId = requestAnimationFrame(f);
+  }
+  function draw(c, t) {
+    const g = c.getContext('2d'), W = c.width, H = c.height, sc = c.dataset.scene.split(':')[1], sub = c.dataset.stream === 'sub';
+    g.fillStyle = { giris: '#3a4a3f', otopark: '#33393f', kasa: '#4a4036', depo: '#3d3a33', lobi: '#3b4350', raf: '#3d3a33', yukleme: '#34393a' }[sc] || '#383f48'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.moveTo(0, H); g.lineTo(W * .18, H * .55); g.lineTo(W * .82, H * .55); g.lineTo(W, H); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.1)';
+    if (sc === 'giris') { g.fillRect(W * .42, H * .18, W * .16, H * .37); }
+    if (sc === 'kasa') { g.fillStyle = '#6f6a62'; g.fillRect(W * .38, H * .28, W * .24, H * .36); }
+    if (sc === 'otopark') for (let i = 0; i < 3; i++) { g.fillStyle = ['#5a6470', '#6d5a4c', '#4c5d6d'][i]; g.fillRect(W * (.15 + i * .26), H * .62, W * .18, H * .14); }
+    if (sc === 'depo' || sc === 'raf') { g.fillStyle = 'rgba(160,130,90,.55)'; for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) g.fillRect(W * (.1 + k * .2), H * (.2 + r * .13), W * .14, H * .1); }
+    if (sc === 'yukleme') { g.fillStyle = '#5b6168'; g.fillRect(W * .1, H * .25, W * .5, H * .3); }
+    if (sc === 'lobi') { g.fillStyle = '#58606b'; g.fillRect(W * .3, H * .5, W * .4, H * .12); }
+    const px = W * (.2 + .6 * (.5 + .5 * Math.sin(t * .35 + sc.length))), py = H * .72;
+    g.fillStyle = 'rgba(20,22,26,.85)'; g.beginPath(); g.arc(px, py - 34, 7, 0, 6.3); g.fill(); g.fillRect(px - 7, py - 27, 14, 30);
+    for (let i = 0; i < (sub ? 900 : 350); i++) { g.fillStyle = 'rgba(255,255,255,' + Math.random() * .06 + ')'; g.fillRect(Math.random() * W, Math.random() * H, sub ? 3 : 1.5, sub ? 3 : 1.5); }
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.font = '11px monospace'; g.fillText(sub ? 'AKICI' : 'HD', W - 50, 16);
+  }
+
+  // ================= Cihazlarım =================
+  function devHtml() {
+    const rows = acct().map((r) => { const on = G.status(S, r).online; return `<tr><td><b>${esc(r.name)}</b></td><td class="mono">${r.serial}</td><td>${on ? '<span class="pill ok">Çevrimiçi</span>' : '<span class="pill bad">Çevrimdışı</span>'}</td><td>${r.enc ? 'Açık' : 'Kapalı'}</td><td class="act"><button class="sm danger" data-rm="${r.id}">Sil</button></td></tr>`; }).join('');
+    return `<div class="card"><h3>Cihazlarım <span class="row"><button class="primary" id="dAdd">Cihaz ekle</button><button id="dRef">Yenile${cost(1)}</button></span></h3>
+      <div class="scroll"><table><thead><tr><th>Ad</th><th>Seri no</th><th>Durum</th><th>Görüntü şifreleme</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="dim">Hesapta cihaz yok.</td></tr>'}</tbody></table></div>
+      ${UI.msg ? `<div class="msg ${UI.msg.cls}">${esc(UI.msg.text)}</div>` : ''}
+      <p class="dim" style="font-size:12px;margin-bottom:0">"Çevrimdışı" = cihaz Hik-Connect sunucusuna bağlı değil. Cihaz yerelde kayda devam ediyor olabilir; sebebi cihazın ağ ayarlarında ya da modemde ara (Yerel Ağ & Saha).</p></div>`;
+  }
+  function bindDev() {
+    $('#dRef').onclick = () => { A.refresh(S); UI.msg = null; render(); };
+    app.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => {
+      const r = S.reals[b.dataset.rm];
+      modal(`<h2>${esc(r.name)} hesaptan silinsin mi?</h2><p>Cihaz hesabınızdan çıkar; tekrar eklemek için seri numarası ve doğrulama kodu gerekir. Paylaşımları da kaybolur.</p><div class="actions"><button data-close>Vazgeç</button><button class="danger" id="yes">${esc(r.name)} cihazını sil</button></div>`, (m) => { $('#yes', m).onclick = () => { A.removeDevice(S, r.id); closeModal(); render(); }; });
+    }));
+    $('#dAdd').onclick = () => addFlow();
+  }
+  function addFlow() {
+    modal(`<h2>Cihaz ekle</h2><p class="dim" style="font-size:13px">Ekleme türü: Hik-Connect (seri numarası). Seri numarası cihaz etiketindedir.</p>
+      <label>Seri numarası (9 karakter)<input id="sn" class="mono" autocomplete="off"></label><div id="am"></div>
+      <div class="actions"><button data-close>Vazgeç</button><button class="primary" id="ago">Ara${cost(1)}</button></div>`, (m) => {
+      $('#ago', m).onclick = () => {
+        const res = A.addDevice(S, $('#sn', m).value);
+        if (!res || res.err) { $('#am', m).innerHTML = `<div class="msg bad">${esc(res ? res.err : 'Nöbet bitti.')}</div>`; renderBehind(); return; }
+        if (res.bound) return boundStep(res.id);
+        codeStep(res.id);
+      };
+    });
+  }
+  function boundStep(id) {
+    const r = S.reals[id];
+    modal(`<h2>Cihaz başka bir hesaba eklenmiş</h2><p>Seri no <span class="mono">${r.serial}</span> başka bir Hik-Connect hesabına bağlı. Eski hesaptan silinmeli ya da bağ kaldırılmalı.</p>
+      <p style="font-size:13.5px"><b>Bağı kaldır (unbind):</b> cihazla aynı yerel ağda olmalısın ve cihazın şifresini bilmelisin. Hatalı şifre deneme sayılır.</p>
+      <label>Cihaz şifresi (admin)<input id="up" class="mono" autocomplete="off"></label><div id="um"></div>
+      <div class="actions"><button data-close>Vazgeç</button><button class="primary" id="ugo">Bağı kaldır${cost(2)}</button></div>`, (m) => {
+      $('#ugo', m).onclick = () => { const res = A.unbind(S, id, $('#up', m).value); if (res && res.ok) codeStep(id); else { $('#um', m).innerHTML = `<div class="msg bad">${esc(res ? res.err : 'Nöbet bitti.')}</div>`; renderBehind(); } };
+    });
+  }
+  function codeStep(id) {
+    const r = S.reals[id];
+    modal(`<h2>Doğrulama kodu</h2><p>${esc(r.name)} bulundu. Eklemek için cihazın doğrulama kodunu gir.</p><label>Doğrulama kodu<input id="cc" class="mono" autocomplete="off" autocapitalize="characters"></label><div id="cm"></div>
+      <div class="actions"><button data-close>Vazgeç</button><button class="primary" id="cgo">Ekle${cost(1)}</button></div>`, (m) => {
+      $('#cgo', m).onclick = () => { const res = A.confirmAdd(S, id, $('#cc', m).value); if (res && res.ok) { closeModal(); UI.msg = { cls: 'ok', text: r.name + ' hesaba eklendi.' }; render(); } else { $('#cm', m).innerHTML = `<div class="msg bad">${esc(res ? res.err : 'Nöbet bitti.')}</div>`; renderBehind(); } };
+    });
+  }
+
+  // ================= Paylaşım =================
+  function shareHtml() {
+    const devs = acct();
+    const rows = S.shares.map((x) => `<tr><td>${esc(x.to)}</td><td>${esc(S.reals[x.dev].name)}</td>
+      <td><label class="chk"><input type="checkbox" data-sl="${x.id}" ${x.live ? 'checked' : ''}> Canlı</label></td><td><label class="chk"><input type="checkbox" data-sp="${x.id}" ${x.pb ? 'checked' : ''}> Oynatma</label></td>
+      <td class="act"><button class="sm" data-ss="${x.id}">Kaydet${cost(2)}</button><button class="sm danger" data-sd="${x.id}">Kaldır</button></td></tr>`).join('');
+    return `<div class="card"><h3>Paylaştıklarım</h3><div class="scroll"><table><thead><tr><th>Kişi</th><th>Cihaz</th><th>Canlı izleme</th><th>Oynatma</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="dim">Paylaşım yok.</td></tr>'}</tbody></table></div>
+      ${UI.shMsg ? `<div class="msg ${UI.shMsg.cls}">${esc(UI.shMsg.text)}</div>` : ''}</div>
+      <div class="card"><h3>Yeni paylaşım</h3><div class="row">
+        <label>Kişi<select id="nTo">${S.contacts.map((c) => `<option>${esc(c)}</option>`).join('')}</select></label>
+        <label>Cihaz<select id="nDev">${devs.map((r) => `<option value="${r.id}">${esc(r.name)} (${r.channels.length} kanal)</option>`).join('')}</select></label>
+        <label class="chk"><input type="checkbox" id="nL" checked> Canlı izleme</label><label class="chk"><input type="checkbox" id="nP"> Oynatma</label>
+        <button class="primary" id="nGo">Paylaş${cost(2)}</button></div>
+        <p class="dim" style="font-size:12px;margin-bottom:0">Paylaşım cihaz bazındadır: bir NVR paylaşılırsa bütün kanalları görünür.</p></div>`;
+  }
+  function bindShare() {
+    app.querySelectorAll('[data-ss]').forEach((b) => (b.onclick = () => { const id = Number(b.dataset.ss); const x = S.shares.find((s) => s.id === id); A.saveShare(S, { id, to: x.to, dev: x.dev, live: $(`[data-sl="${id}"]`).checked, pb: $(`[data-sp="${id}"]`).checked }); UI.shMsg = { cls: 'ok', text: 'Paylaşım güncellendi.' }; render(); }));
+    app.querySelectorAll('[data-sd]').forEach((b) => (b.onclick = () => { A.delShare(S, Number(b.dataset.sd)); UI.shMsg = { cls: 'ok', text: 'Paylaşım kaldırıldı.' }; render(); }));
+    $('#nGo').onclick = () => { A.saveShare(S, { to: $('#nTo').value, dev: $('#nDev').value, live: $('#nL').checked, pb: $('#nP').checked }); UI.shMsg = { cls: 'ok', text: 'Paylaşıldı.' }; render(); };
+  }
+
+  // ================= Yerel Ağ & Saha =================
+  function localHtml() {
+    const L = UI.loc;
+    const devs = Object.values(S.reals).filter((r) => r.power);
+    if (!S.reals[L.dev] || !S.reals[L.dev].power) L.dev = devs[0].id;
+    const logged = S.local === L.dev;
+    const r = S.reals[L.dev];
+    let body = '';
+    if (logged) {
+      const st = G.status(S, r);
+      const secs = [['net', 'TCP/IP'], ['plat', 'Platform Erişimi'], ['test', 'Ağ testi'], ['maint', 'Bakım']];
+      let inner = '';
+      if (!G.reachLocal(S, r)) inner = '<div class="msg bad">Cihaz yanıt vermiyor.</div>';
+      else if (L.sec === 'net') inner = `<div class="formgrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+          <label>DHCP<select id="nD"><option value="0" ${r.net.dhcp ? '' : 'selected'}>Kapalı</option><option value="1" ${r.net.dhcp ? 'selected' : ''}>Açık</option></select></label>
+          <label>IPv4 adresi<input class="mono" value="${r.net.ip}" disabled></label><label>Alt ağ maskesi<input class="mono" value="255.255.255.0" disabled></label>
+          <label>Varsayılan ağ geçidi<input id="nG" class="mono" value="${esc(r.net.gw)}"></label><label>Tercih edilen DNS<input id="nD1" class="mono" value="${esc(r.net.dns1)}"></label><label>Alternatif DNS<input id="nD2" class="mono" value="${esc(r.net.dns2)}"></label></div>
+          <div class="row" style="margin-top:10px"><button class="primary" id="nSave">Kaydet${cost(2)}</button></div>`;
+      else if (L.sec === 'plat') inner = `<table><tbody><tr><td>Hik-Connect (platform erişimi)</td><td><label class="chk"><input type="checkbox" id="pE" ${r.hc.enabled ? 'checked' : ''}> Etkin</label></td></tr>
+          <tr><td>Sunucu adresi</td><td class="mono">${esc(r.hc.server)}</td></tr><tr><td>Kayıt durumu</td><td>${st.online ? '<span class="pill ok">Çevrimiçi</span>' : '<span class="pill bad">Çevrimdışı</span>'}</td></tr>
+          <tr><td>Doğrulama kodu</td><td><input id="pC" class="mono" value="${esc(r.vcode)}" style="width:150px" autocomplete="off"> <span class="dim" style="font-size:12px">6-12 harf/rakam</span></td></tr>
+          <tr><td>Görüntü şifreleme</td><td>${r.enc ? 'Açık' : 'Kapalı'}</td></tr></tbody></table>
+          <div class="row" style="margin-top:10px"><button class="primary" id="pSave">Kaydet${cost(2)}</button></div>`;
+      else if (L.sec === 'test') {
+        const t = L.test;
+        inner = `<p style="margin-top:0">Cihazdan ağ geçidine ve DNS sunucusuna ping atar.</p><button class="primary" id="tGo">Testi çalıştır${cost(1)}</button>
+          ${t ? `<div class="msg ${t.gw ? 'ok' : 'bad'}">Ağ geçidi (${esc(r.net.gw)}): ${t.gw ? 'yanıt verdi' : 'yanıt yok'}</div><div class="msg ${t.dns ? 'ok' : 'bad'}">DNS (${esc(r.net.dns1)}): ${t.dns ? 'alan adı çözüldü' : 'çözülemedi'}</div><div class="msg ${t.server === true ? 'ok' : 'bad'}">Hik-Connect sunucusu: ${t.server === true ? 'bağlı' : t.server === 'p2p' ? 'bağlantı engelleniyor (güvenlik duvarı?)' : 'bağlanamadı'}</div>` : ''}`;
+      } else inner = `<p style="margin-top:0">Yeniden başlatma ${G.REBOOT_MIN} dk sürer; bu sürede ${r.channels.length} kanal kesilir.</p><button class="danger" id="mR">Yeniden başlat</button>`;
+      body = `<div class="subnav">${secs.map(([k, l]) => `<button data-lsec="${k}" aria-selected="${L.sec === k}">${l}</button>`).join('')}</div>${inner}`;
+    }
+    const rt = S.routers[UI.rt];
+    const rtReach = UI.rt === 'hq' || S.subeCall;
+    return `<div class="cols">
+      <div class="card wide"><h3>Cihazın yerel arayüzü ${S.subeCall ? '<span class="pill ok">Şube hattı açık</span>' : `<button id="call">Şube\'yi ara${cost(G.CALL_MIN)}</button>`}</h3>
+        <p class="dim" style="font-size:12.5px;margin-top:0">Merkezdeki cihazlara bu bilgisayardan doğrudan girilir. Şube\'deki cihaza ancak Şube personelini arayıp yönlendirerek ulaşırsın.</p>
+        <div class="row"><label>Cihaz<select id="lDev">${devs.map((x) => `<option value="${x.id}" ${x.id === L.dev ? 'selected' : ''}>${esc(x.name)} · ${x.net.ip}${x.site === 'sube' ? ' (Şube)' : ''}</option>`).join('')}</select></label>
+        ${logged ? `<span class="pill ok">Oturum açık: admin</span><button class="sm" id="lOut">Çıkış</button>` : `<label>Kullanıcı<input value="admin" disabled style="width:90px"></label><label>Şifre<input id="lPw" class="mono" style="width:150px" autocomplete="off"></label><button class="primary" id="lIn">Giriş${cost(1)}</button>`}</div>
+        ${L.msg ? `<div class="msg ${L.msg.cls}">${esc(L.msg.text)}</div>` : ''}${body ? '<div style="margin-top:12px">' + body + '</div>' : ''}</div>
+      <div class="card"><h3>Modem <select id="rtSel" style="font-size:13px"><option value="hq" ${UI.rt === 'hq' ? 'selected' : ''}>Merkez modemi</option><option value="sube" ${UI.rt === 'sube' ? 'selected' : ''}>Şube modemi</option></select></h3>
+        ${!rtReach ? '<p class="dim">Şube modemine buradan ulaşılamaz. Önce Şube\'yi ara.</p>' : `
+        <p style="margin:0 0 6px"><b>Engellenen cihazlar</b></p>${rt.blocked.length ? rt.blocked.map((b) => `<div class="row" style="justify-content:space-between;padding:4px 0"><span class="mono" style="font-size:12.5px">${esc(b.name)}</span><button class="sm" data-unb="${b.id}">Engeli kaldır${cost(2)}</button></div>`).join('') : '<p class="dim" style="margin:0">Liste boş.</p>'}
+        <p style="margin:12px 0 6px"><b>Güvenlik profili</b></p><p style="margin:0 0 6px;font-size:13px">${rt.p2pBlock ? '<span class="warn">En yüksek: P2P/UDP trafiği engelli</span>' : 'Standart: P2P izinli'}</p>
+        <button class="sm" id="p2p">${rt.p2pBlock ? 'Standarda al (P2P izin ver)' : 'En yükseğe al'}${cost(2)}</button>`}
+        ${UI.rtMsg ? `<div class="msg ${UI.rtMsg.cls}">${esc(UI.rtMsg.text)}</div>` : ''}</div>
+      <div class="card"><h3>Cihaz etiketleri</h3><div class="vault" id="etiket">${['merkez', 'lobi', 'sube'].map((id) => { const x = S.reals[id]; return `<div><b>${esc(x.name)}</b><span class="mono">Seri: ${x.serial} · Doğrulama kodu: ${x.label}</span></div>`; }).join('')}</div>
+        <p class="dim" style="font-size:12px;margin-bottom:0">Etiketteki kod fabrika kodudur; sonradan değiştirilmiş olabilir.</p></div>
+      <div class="card"><h3>Şifre Kasası</h3><div class="vault" id="kasa">${S.vault.slice().reverse().map((v) => `<div><b>${esc(v.title)}</b><span class="dim mono" style="font-size:12px">${esc(v.date)}</span><br><span class="mono">${esc(v.body)}</span></div>`).join('')}</div></div>
+    </div>`;
+  }
+  function bindLocal() {
+    const L = UI.loc;
+    if ($('#call')) $('#call').onclick = () => { A.callSube(S); render(); };
+    $('#lDev').onchange = (e) => { L.dev = e.target.value; L.msg = null; L.test = null; render(); };
+    if ($('#lIn')) $('#lIn').onclick = () => { const r = A.localLogin(S, L.dev, $('#lPw').value); L.msg = r && r.ok ? null : { cls: 'bad', text: r ? r.err : 'Nöbet bitti.' }; L.test = null; render(); };
+    if ($('#lOut')) $('#lOut').onclick = () => { S.local = null; render(); };
+    app.querySelectorAll('[data-lsec]').forEach((b) => (b.onclick = () => { L.sec = b.dataset.lsec; L.msg = null; render(); }));
+    const done = (res, ok) => { L.msg = res && res.err ? { cls: 'bad', text: res.err } : { cls: 'ok', text: ok }; render(); };
+    const ipOk = (v) => /^\d{1,3}(\.\d{1,3}){3}$/.test(v);
+    if ($('#nSave')) $('#nSave').onclick = () => {
+      const gw = $('#nG').value.trim(), d1 = $('#nD1').value.trim(), d2 = $('#nD2').value.trim(), dh = $('#nD').value === '1';
+      if (![gw, d1, d2].every(ipOk)) { L.msg = { cls: 'bad', text: 'Geçerli IP adresleri girin.' }; render(); return; }
+      done(A.localSet(S, (r) => { r.net.gw = gw; r.net.dns1 = d1; r.net.dns2 = d2; r.net.dhcp = dh; if (dh) { r.net.gw = G.GW[r.site]; r.net.dns1 = G.GW[r.site]; } }), 'Ağ ayarları kaydedildi.');
+    };
+    if ($('#pSave')) $('#pSave').onclick = () => {
+      const code = $('#pC').value.trim(), en = $('#pE').checked;
+      if (en && !/^[A-Za-z0-9]{6,12}$/.test(code)) { L.msg = { cls: 'bad', text: 'Doğrulama kodu 6-12 harf veya rakam olmalı.' }; render(); return; }
+      done(A.localSet(S, (r) => { r.hc.enabled = en; if (code) r.vcode = code; }), 'Platform erişimi kaydedildi.' + (en ? ' Kod: ' + code : ''));
+    };
+    if ($('#tGo')) $('#tGo').onclick = () => { L.test = A.netTest(S); L.msg = null; render(); };
+    if ($('#mR')) $('#mR').onclick = () => { done(A.localSet(S, (r) => { A.reboot(S, r.id); }, 1), 'Cihaz yeniden başlıyor.'); };
+    $('#rtSel').onchange = (e) => { UI.rt = e.target.value; UI.rtMsg = null; render(); };
+    app.querySelectorAll('[data-unb]').forEach((b) => (b.onclick = () => { const r = A.routerSet(S, UI.rt, (rt) => { rt.blocked = rt.blocked.filter((x) => x.id !== b.dataset.unb); }); UI.rtMsg = r && r.err ? { cls: 'bad', text: r.err } : { cls: 'ok', text: 'Engel kaldırıldı.' }; render(); }));
+    if ($('#p2p')) $('#p2p').onclick = () => { const r = A.routerSet(S, UI.rt, (rt) => { rt.p2pBlock = !rt.p2pBlock; }); UI.rtMsg = r && r.err ? { cls: 'bad', text: r.err } : { cls: 'ok', text: 'Güvenlik profili değişti.' }; render(); };
+  }
+
+  // ================= Pencereler =================
+  let lastFocus = null;
+  function modal(html, onMount) {
+    closeModal(); lastFocus = document.activeElement;
+    const o = document.createElement('div'); o.className = 'overlay'; o.id = 'ov';
+    o.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(o);
+    o.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeModal));
+    o.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') closeModal();
+      if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { const p = o.querySelector('button.primary'); if (p) p.click(); }
+      if (ev.key === 'Tab') { const f = Array.from(o.querySelectorAll('button,input,select')).filter((x) => !x.disabled); if (!f.length) return; if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); } else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); } }
+    });
+    if (onMount) onMount(o);
+    const first = o.querySelector('input:not([disabled]),button.primary,button'); if (first) first.focus();
+  }
+  function closeModal() { const o = document.getElementById('ov'); if (o) { o.remove(); if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus(); } }
+  function renderBehind() { const ov = document.getElementById('ov'); if (ov) ov.remove(); render(); if (ov) document.body.appendChild(ov); }
+  function toast(text) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = text; document.body.appendChild(t); setTimeout(() => t.remove(), 4200); }
+  function guideModal() {
+    const all = Object.entries(G.CARDS);
+    modal(`<div class="guide"><h2>Saha Kılavuzu</h2><p class="dim" style="font-size:13px">Çözdüğün arızalar kart açar. Açık: ${P.cards.length}/${all.length}</p>
+      ${all.map(([k, [t, b]]) => P.cards.includes(k) ? `<div class="gcard"><b>${esc(t)}</b><p>${esc(b)}</p></div>` : `<div class="gcard locked"><b>Kilitli kart</b><p>Bu arızayla karşılaşınca açılır.</p></div>`).join('')}
+      <p class="dim" style="font-size:12px">Kaynaklar: Hikvision ABD destek "Platform access / Hik-Connect offline" sorun giderme adımları (DNS 8.8.8.8, ağ geçidi, STUN portları 6002/6800/8555/9010/9020, modem engeli), Hik-Connect elle cihaz ekleme (9 karakterlik seri no, doğrulama kodu), Hik-Connect cihaz bağı kaldırma (aynı yerel ağ + cihaz şifresi). Menü adları sürüme göre değişebilir.</p>
+      <div class="actions"><button class="primary" data-close>Kapat</button></div></div>`);
+  }
+  function endModal() {
+    const sh = G.SHIFTS[S.shift], sc = G.score(S), st = starsFor(sc, sh.par), fresh = [];
+    for (const inc of S.incidents) if (inc.state === 'solved') for (const k of G.defOf(S, inc.id).cards) if (!P.cards.includes(k)) { P.cards.push(k); fresh.push(k); }
+    if (P.tutor) P.done[sh.id] = true; else { P.stars[sh.id] = Math.max(P.stars[sh.id] || 0, st); P.best[sh.id] = Math.min(P.best[sh.id] === undefined ? 1e9 : P.best[sh.id], sc); } save();
+    const last = S.shift === G.SHIFTS.length - 1;
+    modal(`<h2>Nöbet tamam: ${esc(sh.name)}</h2>${P.tutor ? '<p class="msg info">Öğretici modda oynadın. Öğrendiklerini sınamak için başlangıç ekranından Sınav moduna geçip bu nöbeti yeniden oyna: yıldızlar orada kazanılır.</p>' : `<p style="font-size:28px;margin:6px 0">${starsHtml(st)}</p>`}
+      <table><tbody><tr><td>Kör kalan kamera dakikası</td><td class="mono">${S.blind}</td></tr><tr><td>Yeniden başlatma kesintisi</td><td class="mono">${S.rebootLoss}</td></tr>
+      ${S.penalties.map((p) => `<tr><td class="bad">${esc(p.text)}</td><td class="mono bad">+${p.pts}</td></tr>`).join('')}
+      <tr><td><b>Toplam</b> (hedef ≤ ${sh.par})</td><td class="mono"><b>${sc}</b></td></tr><tr><td class="dim">Kıdemliye sorulan</td><td class="mono dim">${S.hintsUsed}</td></tr></tbody></table>
+      ${fresh.length ? `<h3 style="font-size:15px;margin-top:16px">Saha Kılavuzu'na eklenenler</h3>${fresh.map((k) => `<div class="msg info"><b>${esc(G.CARDS[k][0])}</b><br>${esc(G.CARDS[k][1])}</div>`).join('')}` : ''}
+      ${last ? '<p style="margin-top:14px">Bütün nöbetleri bitirdin.</p>' : ''}
+      <div class="actions"><button id="eAgain">Bu nöbeti tekrar oyna</button><button id="eMenu">Nöbetler</button>${last ? '' : '<button class="primary" id="eNext">Sonraki nöbet</button>'}</div>`, (m) => {
+      $('#eAgain', m).onclick = () => { closeModal(); beginShift(S.shift); };
+      $('#eMenu', m).onclick = () => { closeModal(); startScreen(); };
+      if ($('#eNext', m)) $('#eNext', m).onclick = () => { closeModal(); beginShift(S.shift + 1); };
+    });
+  }
+  const EXPLAIN = [
+    [/kilitlendi|kilitli/, 'Çok fazla hatalı şifre denendi ve cihaz 30 dakika kilitlendi. Tahmin etme: şifreler Yerel Ağ & Saha > Şifre Kasası\'nda.'],
+    [/doğrulama kodu yanlış|Doğrulama kodu yanlış/, 'Kod cihazın koduyla eşleşmiyor. Etiketteki kod fabrika kodudur; sonradan değiştirildiyse Şifre Kasası\'na bak ya da cihazın yerel arayüzünde Platform Erişimi\'nden yeni kod belirle.'],
+    [/Cihaz şifresi yanlış|şifre hatalı/, 'Cihazın kendi şifresi yanlış (bu, Hik-Connect hesap şifresi değil). Doğrusu Şifre Kasası\'nda. Üç yanlış denemede cihaz kilitlenir.'],
+    [/harfleri büyük/, 'Seri numarasındaki harfler büyük yazılmalı (ör. K77310452).'],
+    [/Cihaz bulunamadı/, 'Seri numarası bulunamadı. Etikette yazan 9 karakteri dikkatle, harfleri büyük yaz.'],
+    [/Eklemek için cihaz/, 'Cihaz bulutta çevrimdışıyken eklenemez. Önce cihazın ağ ayarlarını ve Platform Erişimi\'ni düzelt.'],
+    [/aynı yerel ağda/, 'Bağ kaldırma yalnızca cihazla aynı yerel ağdan yapılabilir. Şube cihazı için önce Şube\'yi ara.'],
+    [/buradan ulaşılamaz/, 'Şube\'deki cihaza ve modeme merkezden doğrudan girilemez. Yerel Ağ & Saha > "Şube\'yi ara" ile personel aracılığıyla ulaş.'],
+    [/Kerem artık Kasa/, 'Merkez NVR paylaşılınca Kerem Kasa Odası dahil bütün kanalları görür. Bu paylaşımı kaldır, yalnızca Lobi Kamera\'yı "Canlı izleme" ile paylaş.'],
+    [/Canlı izleme: Cihaz çevrimdışı/, 'Cihaz Hik-Connect sunucusuna bağlı değil. Sebep cihazın ağ ayarında (DNS, ağ geçidi), Platform Erişimi\'nde ya da modemde. Yerel arayüzde "Ağ testi" ile başla.'],
+    [/Bağlantı zaman aşımı/, 'Karşı tarafın interneti HD görüntüyü taşıyamıyor. Penceredeki kaliteyi "Akıcı" yap.'],
+    [/yeniden başlıyor/, 'Yeniden başlatma bu cihazın bütün kanallarını birkaç dakika keser; bulut sorununu çoğunlukla çözmez. Önce ağ testiyle sebebi bul.'],
+  ];
+  const TOUR = [
+    ['live', 'Canlı İzleme', 'Hesabındaki kameraları internet üzerinden izlediğin ekran. Bir pencereye dokun, "Kanal" ile kamerayı seç.\n"Akıcı" düşük kalite ama yavaş internette çalışır, "HD" yüksek kalitedir.\nGörüntü şifreliyse pencerede "Kod gir" düğmesi çıkar: cihazın doğrulama kodunu yazarsın.'],
+    ['dev', 'Cihazlarım', 'Hik-Connect hesabına bağlı cihazlar. Her birinin seri numarası ve bulut durumu (Çevrimiçi/Çevrimdışı) yazar.\n"Cihaz ekle" ile etiketteki 9 karakterlik seri numarası ve doğrulama koduyla yeni cihaz eklenir.\n"Çevrimdışı" cihazın bozuk olduğu anlamına gelmez: çoğunlukla buluta çıkamıyordur.'],
+    ['share', 'Paylaşım', 'Cihazları başka kişilerin Hik-Connect hesaplarına paylaştığın yer. Her paylaşımda "Canlı izleme" ve "Oynatma" izinleri ayrıdır.\nPaylaşım cihaz bazındadır: bir NVR\'ı paylaşırsan bütün kanallarını görürler.'],
+    ['local', 'Yerel Ağ & Saha', 'Cihazın kendi ayar ekranı (yerel web arayüzü). Gerçekte tarayıcıya cihazın IP\'sini yazarak ya da iVMS-4200\'den girersin.\nTCP/IP: ağ geçidi ve DNS. Platform Erişimi: Hik-Connect açık mı, doğrulama kodu ne. Ağ testi: cihaz internete çıkabiliyor mu.\nModem, cihaz etiketleri ve Şifre Kasası da burada. Şube\'ye ancak telefonla ulaşırsın.'],
+    ['live', 'Rehber seni yönlendirecek', 'Her arıza gelince Rehber kutusu önce hatanın ne demek olduğunu, sonra çözümü adım adım anlatır. Okuyup "Geç"e bas.\n"Bana göster" doğru sekmeyi açar ve basman gereken yeri yanıp söndürür.\nYanlış bir şey yaparsan "Neden olmadı?" kutusu sebebini anlatır.'],
+  ];
+  // ================= Öğretici: adım adım rehber =================
+  // Her arıza için: önce "ne oldu", sonra tek tek adımlar. Oyuncu okur, "Geç" ile ilerler.
+  // "Göster" sekmeyi açar ve basılacak düğmeyi yanıp söndürür. Hata yapınca "Neden olmadı?" açıklaması çıkar.
+  document.addEventListener('click', (ev) => { if (UI && UI.hl && ev.target.closest && ev.target.closest('.hl')) UI.hl = null; }, true);
+  function coachReset() { UI.coach = { id: null, i: 0, ack: {}, min: false }; UI.hl = null; UI.lastErr = null; UI.logSeen = 0; }
+  function coachScan() {
+    if (!UI.coach) coachReset();
+    for (let k = UI.logSeen; k < S.log.length; k++) {
+      const l = S.log[k];
+      for (const [re, text] of EXPLAIN) if (re.test(l.text)) { UI.lastErr = { text, from: l.text }; UI.coach.min = false; break; }
+    }
+    UI.logSeen = S.log.length;
+  }
+  function coachGo(step) {
+    if (!step) return;
+    UI.tab = step[1]; UI.hl = step[2] || null;
+    render();
+    const el = UI.hl && app.querySelector(UI.hl);
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function coachAfterRender() {
+    const old = document.getElementById('coach'); if (old) old.remove();
+    document.body.classList.remove('has-coach');
+    if (!S || !P.tutor) return;
+    coachScan();
+    if (UI.hl) app.querySelectorAll(UI.hl).forEach((e) => e.classList.add('hl'));
+    const C = UI.coach;
+    let cur = S.incidents.find((x) => x.id === C.id);
+    if (!cur || (cur.state !== 'open' && C.ack[cur.id])) {
+      const next = S.incidents.find((x) => x.state === 'open');
+      if (next) { C.id = next.id; C.i = 0; cur = next; } else cur = cur && !C.ack[cur.id] ? cur : null;
+    }
+    const box = document.createElement('aside'); box.id = 'coach'; box.className = 'coach' + (C.min ? ' min' : '');
+    box.setAttribute('aria-label', 'Öğretici rehber');
+    const err = UI.lastErr ? `<div class="cerr"><b>Neden olmadı?</b><p>${esc(UI.lastErr.text)}</p><button class="sm" data-c="errok">Anladım</button></div>` : '';
+    const others = S.incidents.filter((x) => x.state === 'open' && x.id !== (cur && cur.id));
+    let body = '', nav = '';
+    if (!cur) {
+      body = S.done ? '<p>Nöbet tamam. Bütün arızaları çözdün.</p>' : `<p>Şu an açık arıza yok.</p><p class="dim">Yeni bir bildirim gelince burada, adım adım nasıl çözeceğini anlatacağım. Zamanı ilerletmek için üstteki "Bekle"ye basabilirsin.</p>`;
+    } else if (cur.state === 'solved') {
+      const d = G.defOf(S, cur.id); const card = G.CARDS[d.cards[0]];
+      body = `<p class="ok"><b>Çözüldü: ${esc(d.title)}</b></p><p><b>Bunu öğrendin:</b> ${esc(card[1])}</p>`;
+      nav = `<button class="primary" data-c="ack">${others.length ? 'Sıradaki arızaya geç' : 'Tamam'}</button>`;
+    } else {
+      const d = G.defOf(S, cur.id); const steps = G.STEPS[cur.id] || []; const card = G.CARDS[d.cards[0]];
+      const n = steps.length;
+      if (C.i === 0) body = `<p class="kick">Bu hatayı nasıl çözeceğimizi öğrenelim</p><h4>${esc(d.title)}</h4><p><b>Ne oldu?</b> ${esc(card[0])}</p><p>${esc(card[1])}</p>`;
+      else { const s = steps[C.i - 1]; body = `<p class="kick">Adım ${C.i} / ${n} · ${esc(d.title)}</p><p class="stp">${esc(s[0])}</p><button class="sm" data-c="show">Bana göster</button>`; }
+      nav = `<button data-c="back" ${C.i === 0 ? 'disabled' : ''}>Geri</button>` + (C.i < n ? `<button class="primary" data-c="next">Geç</button>` : `<button class="primary" data-c="restart">Baştan anlat</button>`);
+      if (C.i === n) body += '<p class="dim" style="font-size:12.5px">Adımları yaptıysan bildirim yeşile döner ve burada "Çözüldü" yazar. Olmadıysa "Baştan anlat"a bas.</p>';
+    }
+    const dots = cur && cur.state === 'open' ? `<div class="dots">${[0, ...(G.STEPS[cur.id] || [])].map((_, k) => `<span class="${k === C.i ? 'on' : ''}"></span>`).join('')}</div>` : '';
+    box.innerHTML = `<div class="chead"><b>Rehber</b><span class="grow"></span><button class="sm ghost" data-c="tour">Programı tanı</button><button class="sm ghost" data-c="min" aria-label="${C.min ? 'Rehberi aç' : 'Rehberi küçült'}">${C.min ? 'Aç' : 'Küçült'}</button></div>
+      <div class="cbody">${err}${body}${dots}<div class="cnav">${nav}</div>
+      ${others.length && cur && cur.state === 'open' ? `<p class="dim" style="font-size:12px;margin:8px 0 2px">Başka açık arıza:</p>${others.map((o) => `<button class="sm" data-c="pick" data-id="${o.id}">${esc(G.defOf(S, o.id).title)}</button>`).join(' ')}` : ''}</div>`;
+    document.body.appendChild(box);
+    if (!C.min) document.body.classList.add('has-coach');
+    box.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => {
+      const k = b.dataset.c, steps = cur ? G.STEPS[cur.id] || [] : [];
+      if (k === 'next') { C.i++; if (steps[C.i - 1]) return coachGo(steps[C.i - 1]); }
+      else if (k === 'back') { C.i = Math.max(0, C.i - 1); if (C.i > 0) return coachGo(steps[C.i - 1]); UI.hl = null; }
+      else if (k === 'show') return coachGo(steps[C.i - 1]);
+      else if (k === 'restart') { C.i = 0; UI.hl = null; }
+      else if (k === 'ack') { C.ack[cur.id] = true; UI.hl = null; }
+      else if (k === 'pick') { C.id = b.dataset.id; C.i = 0; UI.hl = null; }
+      else if (k === 'min') C.min = !C.min;
+      else if (k === 'errok') UI.lastErr = null;
+      else if (k === 'tour') return tour(0);
+      render();
+    }));
+  }
+  function tour(i) {
+    const t = TOUR[i]; if (!t) { closeModal(); P.toured = true; save(); render(); return; }
+    if (S) { UI.tab = t[0]; UI.hl = null; render(); }
+    modal(`<p class="kick">Programı tanı · ${i + 1} / ${TOUR.length}</p><h2>${esc(t[1])}</h2>${t[2].split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}
+      <div class="actions"><button data-close>Turu kapat</button>${i ? '<button id="tb">Geri</button>' : ''}<button class="primary" id="tn">${i < TOUR.length - 1 ? 'Geç' : 'Bitir'}</button></div>`, (m) => {
+      m.querySelector('.modal').classList.add('tourbox');
+      $('#tn', m).onclick = () => tour(i + 1);
+      if ($('#tb', m)) $('#tb', m).onclick = () => tour(i - 1);
+    });
+  }
+
+  startScreen();
+})();
+</script>
+</body></html>

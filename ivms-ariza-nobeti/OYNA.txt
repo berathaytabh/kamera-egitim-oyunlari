@@ -1,0 +1,14 @@
+iVMS-4200 Arıza Nöbeti (Türkçe eğitim oyunu)
+
+Telefonda: Bağlantıyı telefondan açman yeterli; dikey ekranda oynanır.
+Çevrimdışı (bilgisayar veya telefon): index.html dosyasını aç. İnternet ya da kurulum gerekmez.
+
+İlk kez oynuyorsan: Öğretici mod açık kalsın. Rehber kutusu her hatayı adım adım anlatır; okuyup "Geç"e bas.
+
+Nasıl oynanır: Nöbet boyunca kameralar arıza verir, "Bildirimler"de bilet gelir.
+Hata mesajını oku, sorunu bul ve düzelt. Her eylem dakika harcar; kör kalan
+her kamera dakikası puana yazılır. Düşük puan iyidir. Çözülen her arıza
+"Saha Kılavuzu"na bir kart ekler.
+
+Not: Eğitim simülasyonudur, Hikvision'ın resmi ürünü değildir.
+Cihazlar, kişiler ve şifreler kurgusaldır.

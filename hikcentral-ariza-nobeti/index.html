@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HikCentral Professional Arıza Nöbeti</title>
+<meta name="claude:search" content="Türkçe bir eğitim oyunu: HikCentral Professional Kontrol İstemcisi benzeri bir güvenlik kamerası programında gece nöbeti tutup kamera arızalarını gideriyorsun. Hata kodlarını okuyup cihaz listesi, ağ taraması, uzaktan yapılandırma, oynatma ve port yönlendirme ile sistemi yeniden çalıştırıyorsun. Koyu kontrol odası arayüzü; telefonda da oynanır.">
+<style>:root{
+  --bg:#0f1318; --panel:#161b22; --panel2:#1c232c; --line:#2a333f; --line2:#364252;
+  --text:#d9e0e8; --dim:#8b98a8; --accent:#e0533d; --accent2:#3fa7d6; --ok:#4cc38a; --warn:#e8b23a; --bad:#ef5b5b;
+  --r:6px; --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel2);border:1px solid var(--line2);border-radius:var(--r);padding:6px 11px;transition:background .12s,border-color .12s}
+button:hover{background:#243040;border-color:#4a5a70}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:#ef6a54}
+button.ghost{background:transparent}
+button.danger{border-color:#7a3434;color:#ffb0b0}
+button.sm{padding:3px 8px;font-size:12.5px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.cost{font-size:11px;color:var(--dim);margin-left:6px;font-family:var(--mono)}
+button.primary .cost{color:#ffe1db}
+input,select{background:#0c1015;border:1px solid var(--line2);border-radius:var(--r);padding:6px 8px;min-width:0}
+label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--dim)}
+label>input,label>select{color:var(--text);font-size:14px}
+h2,h3,h4{margin:0;font-weight:600}
+.mono{font-family:var(--mono)}
+.dim{color:var(--dim)}
+.ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+
+/* ---------- Kabuk ---------- */
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+.top{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#0b0e12;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;white-space:nowrap}
+.brand .mark{width:22px;height:22px;border-radius:50%;border:3px solid var(--accent);position:relative}
+.brand .mark::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--accent)}
+.brand small{display:block;font-weight:400;color:var(--dim);font-size:11.5px}
+.top .grow{flex:1}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat b{font-family:var(--mono);font-size:19px}
+.stat span{font-size:11px;color:var(--dim)}
+.main{display:grid;grid-template-columns:290px 1fr;min-height:0}
+.side{border-right:1px solid var(--line);background:var(--panel);overflow:auto;min-height:0}
+.side section{padding:12px}
+.side h4{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.center{display:flex;flex-direction:column;min-height:0;min-width:0}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:none;border-radius:var(--r) var(--r) 0 0;background:transparent;padding:8px 14px;color:var(--dim);white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--text);box-shadow:inset 0 2px 0 var(--accent)}
+.view{flex:1;overflow:auto;padding:14px;min-height:0}
+.logbar{border-top:1px solid var(--line);background:#0b0e12;height:118px;overflow:auto;padding:6px 14px;font-family:var(--mono);font-size:12.5px}
+.logbar div{padding:1px 0;color:var(--dim)}
+.logbar .t{color:#5d6b7c;margin-right:8px}
+.logbar .lg-bad{color:#ff8f8f}.logbar .lg-ok{color:#7fe0b0}.logbar .lg-warn{color:#f1c76a}.logbar .lg-ticket{color:#9fd3ef}
+
+/* ---------- Bildirimler ---------- */
+.ticket{border:1px solid var(--line);border-left:3px solid var(--warn);background:var(--panel2);border-radius:var(--r);padding:9px 10px;margin-bottom:8px}
+.ticket.solved{border-left-color:var(--ok);opacity:.65}
+.ticket.pending{border-left-color:var(--line2);opacity:.5}
+.ticket .h{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.ticket .h b{font-size:13.5px}
+.ticket .from{font-size:11.5px;color:var(--dim)}
+.ticket p{margin:5px 0 6px;font-size:13px}
+.ticket .w{font-size:11px;color:var(--dim);font-family:var(--mono)}
+.hintbox{margin-top:6px;padding:7px 8px;border-radius:var(--r);background:#13202b;border:1px solid #234257;font-size:12.5px}
+.ticket.new{animation:pulse 1.2s ease 2}
+@keyframes pulse{50%{box-shadow:0 0 0 3px rgba(232,178,58,.35)}}
+
+/* ---------- Ağaç ---------- */
+.tree{list-style:none;margin:0;padding:0;font-size:13.5px}
+.tree li{margin:0}
+.tree .dev{display:flex;align-items:center;gap:7px;padding:5px 4px;font-weight:600}
+.tree .chan{display:flex;align-items:center;gap:7px;padding:4px 4px 4px 22px;border-radius:4px;cursor:pointer;width:100%;background:none;border:none;text-align:left}
+.tree .chan:hover{background:#222b36}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.dot.on{background:var(--ok)} .dot.off{background:var(--bad)} .dot.warn{background:var(--warn)}
+.camico{width:14px;height:10px;border:1.5px solid var(--dim);border-radius:2px;position:relative;flex:none}
+.camico::after{content:"";position:absolute;right:-5px;top:1px;border:3px solid transparent;border-left:4px solid var(--dim)}
+
+/* ---------- Canlı ---------- */
+.livehead{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:max(520px,calc((100vh - 330px) * 16 / 9))}
+.win{position:relative;aspect-ratio:16/9;background:#05070a;border:2px solid #1d242d;border-radius:4px;overflow:hidden}
+.win.sel{border-color:var(--accent2)}
+.win canvas{width:100%;height:100%;display:block}
+.win .osd{position:absolute;left:8px;top:6px;font:12px var(--mono);color:#fff;text-shadow:0 0 3px #000}
+.win .osd2{position:absolute;left:8px;bottom:36px;font:12px var(--mono);color:#fff;text-shadow:0 0 3px #000}
+.win .bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:4px;align-items:center;padding:4px 6px;background:rgba(8,10,14,.82)}
+.win .bar .nm{flex:1;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .bar button{padding:2px 7px;font-size:12px}
+.win .bar button.on{border-color:var(--accent2);color:#bfe6f7}
+.win .err{position:absolute;inset:0 0 32px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;gap:4px}
+.win .err b{color:#ff8f8f;font-family:var(--mono);font-size:15px}
+.win .err span{color:#c7a3a3;font-size:12.5px}
+.win .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3c4756;font-size:13px;text-align:center;padding:10px}
+
+/* ---------- Paneller ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.card h3{font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:500;color:var(--dim);text-align:left;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #20272f;vertical-align:middle}
+td.act{white-space:nowrap;text-align:right}
+td .sm+.sm{margin-left:4px}
+.pill{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--line2);white-space:nowrap}
+.pill.ok{border-color:#2f6d51;color:#8fe2b9;background:#13241c}
+.pill.bad{border-color:#6d2f2f;color:#ffb0b0;background:#271415}
+.pill.warn{border-color:#6d5a2f;color:#f3d38a;background:#272012}
+.subnav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.subnav button{font-size:13px}
+.subnav button[aria-selected=true]{border-color:var(--accent2);background:#16303e}
+.msg{padding:8px 10px;border-radius:var(--r);font-size:13px;margin-top:8px}
+.msg.bad{background:#2a1416;border:1px solid #5d2a2e;color:#ffc2c2}
+.msg.ok{background:#12261c;border:1px solid #2a5a42;color:#b7f0d2}
+.msg.info{background:#132230;border:1px solid #284a63;color:#c3e2f5}
+.timeline{position:relative;height:34px;background:#0b0f14;border:1px solid var(--line2);border-radius:4px;margin:14px 0 4px}
+.timeline .seg{position:absolute;top:4px;bottom:4px;background:#2f8f5f;border-radius:2px}
+.ticks{position:relative;height:16px;font:11px var(--mono);color:var(--dim)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.cols .wide{grid-column:1/-1}
+.vault{font-size:13px}
+.vault div{padding:7px 0;border-bottom:1px solid #20272f}
+.vault b{display:block}
+.netmap{font:12.5px var(--mono);color:#b8c4d2;white-space:pre;overflow:auto;background:#0b0f14;border-radius:var(--r);padding:10px;border:1px solid var(--line)}
+
+/* ---------- Pencereler (modal) ---------- */
+.overlay{position:fixed;inset:0;background:rgba(3,5,8,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:10px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal h2{font-size:20px;margin-bottom:8px}
+.modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.modal .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.toast{position:fixed;right:16px;top:60px;z-index:60;background:#1d2a36;border:1px solid #2f4b63;border-left:3px solid var(--warn);padding:10px 14px;border-radius:var(--r);max-width:340px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tin .25s ease}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}}
+
+/* ---------- Başlangıç ---------- */
+.start{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.startbox{max-width:880px;width:100%}
+.startbox h1{font-size:34px;margin:0 0 6px;letter-spacing:-.01em}
+.startbox .lead{color:#b4c0cd;font-size:15.5px;max-width:680px}
+.shifts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0}
+.shiftbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;min-height:112px}
+.shiftbtn .n{font-size:12px;color:var(--dim)}
+.shiftbtn b{font-size:15px}
+.stars{color:var(--warn);letter-spacing:2px;font-size:15px}
+.stars .e{color:#3a4452}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;font-size:13.5px;color:#b4c0cd}
+.rules div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.rules b{color:var(--text);display:block;margin-bottom:3px}
+.guide .gcard{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:var(--panel2)}
+.guide .gcard.locked{opacity:.4}
+.guide .gcard b{display:block;margin-bottom:3px}
+.guide .gcard p{margin:0;font-size:13.5px;color:#c3ccd7}
+
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.topbtns{display:flex;gap:8px}
+.tabs [data-tab=side]{display:none}
+.win button.empty{background:none;border:none;border-radius:0;width:100%;height:100%;flex-direction:column;gap:4px}
+.win button.empty span{font-size:12px;color:#56657a}
+.win button.empty:hover{background:#0b1016}
+.pickdev{padding:8px 0;border-bottom:1px solid var(--line)}
+.pickdev b{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.pickdev button{margin:0 6px 6px 0}
+.sideview h4{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+@media (max-width:900px){
+  #app{height:auto;min-height:100vh;display:block}
+  .main{display:block}
+  .side{display:none}
+  .tabs{position:sticky;top:0;z-index:5}
+  .tabs [data-tab=side]{display:block}
+  .view{padding:10px;overflow:visible}
+  .grid4{grid-template-columns:1fr;max-width:none}
+  .top{flex-wrap:wrap;gap:8px 12px;padding:8px 10px}
+  .top .grow{display:none}
+  .brand small{max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat{margin-left:auto}
+  .stat + .stat{margin-left:0}
+  .topbtns{width:100%}
+  .topbtns button{flex:1}
+  .logbar{position:sticky;bottom:0;height:76px;font-size:11.5px;padding:4px 10px}
+  .modal{padding:16px;max-height:92vh}
+  .modal .formgrid{grid-template-columns:1fr}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .card{padding:12px}
+  .row>label{flex:1 1 130px}
+  .row>label>input,.row>label>select{width:100%!important}
+  .startbox h1{font-size:26px}
+  .shiftbtn{min-height:96px}
+  .toast{left:10px;right:10px;top:10px;max-width:none}
+  td,th{padding:6px 6px}
+}
+@media (pointer:coarse){
+  button{min-height:40px}
+  .win .bar button{min-height:34px;padding:2px 9px}
+  input,select{font-size:16px;min-height:40px}
+  .tree .chan{min-height:40px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.mark.hc{border-color:#3fa7d6}.mark.hc::after{background:#3fa7d6}
+label.chk{flex-direction:row;align-items:center;gap:6px;color:var(--text);font-size:13.5px}
+label.chk input{width:18px;height:18px;min-height:0}
+.formgrid{display:grid;gap:10px}
+/* ---------- Öğretici rehber ---------- */
+.coach{position:fixed;left:0;bottom:118px;width:290px;max-height:calc(100vh - 175px);overflow:auto;z-index:40;background:#132331;border:1px solid #2c5470;border-left:none;border-radius:0 10px 10px 0;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.coach .chead{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #24465d;position:sticky;top:0;background:#132331}
+.coach .chead .grow{flex:1}
+.coach .chead b{color:#9fd3ef}
+.coach.min .cbody{display:none}
+.coach .cbody{padding:10px 12px 12px;font-size:14px}
+.coach .cbody p{margin:0 0 8px}
+.coach h4{font-size:15px;margin:0 0 8px}
+.coach .kick,.modal .kick{font-size:12px;color:#9fd3ef;margin:0 0 6px;letter-spacing:.02em}
+.coach .stp{font-size:15.5px;line-height:1.5}
+.coach .cnav{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.coach .cnav button{min-width:84px}
+.coach .dots{display:flex;gap:5px;justify-content:center;margin:6px 0 4px}
+.coach .dots span{width:7px;height:7px;border-radius:50%;background:#2c4a60}
+.coach .dots span.on{background:#9fd3ef}
+.coach .cerr{background:#2a1416;border:1px solid #6d2f2f;border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.coach .cerr b{color:#ffb0b0}
+.coach .cerr p{margin:4px 0 6px;font-size:13.5px}
+.hl{outline:3px solid #f1c76a!important;outline-offset:2px;animation:hlp 1s ease-in-out infinite;position:relative;z-index:3}
+@keyframes hlp{50%{outline-color:rgba(241,199,106,.25);box-shadow:0 0 0 6px rgba(241,199,106,.18)}}
+.modebox{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel);border:1px solid #2c5470;border-radius:8px;padding:12px 14px;margin-top:18px}
+.modebox b{display:block}
+.modebox span{font-size:13.5px;color:#b4c0cd}
+.tourbox{max-width:520px}
+@media (min-width:901px){body.has-coach .side{padding-bottom:60vh}}
+@media (max-width:900px){
+  .coach{left:0;right:0;bottom:0;width:auto;max-height:48vh;border-radius:12px 12px 0 0;border-left:1px solid #2c5470}
+  body.has-coach .view{padding-bottom:50vh}
+  .coach .chead{padding:6px 10px}
+}
+</style></head>
+<body><div id="app"></div>
+<script>window.GAME_VARIANT="4200";window.GAME_CONF={"key":"hikcentral-ariza-nobeti-v1","brand":"HikCentral Professional · Arıza Nöbeti","product":"HikCentral Professional","sub":"Kontrol odası eğitim simülasyonu"};</script>
+<script>// Kontrol Odası: HikCentral Professional Arıza Nöbeti — oyun kuralları (DOM yok).
+// Her eylem dakika harcar. Çözülmemiş her arıza, etkilediği kanal sayısı kadar dakika başına
+// "kör nokta" puanı yazar. Düşük puan iyidir. Kurallar Hikvision'ın gerçek davranışını izler:
+// hata kodları, 8000 portu, SADP, etkinleştirme, kilitlenme, kayıt planı, HDD başlatma.
+(function (root) {
+  'use strict';
+  const PC_IP = '192.168.1.20';
+  const SUBE_PUBLIC = '203.0.113.10';
+  const START = 22 * 60;
+  const LOCK_AFTER = 3, LOCK_MIN = 30, REBOOT_MIN = 4, TECH_MIN = 15, HINT_MIN = 5;
+  const ERASE_PENALTY = 180;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const dayStr = (offset) => {
+    const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  function ch(id, name, extra) {
+    return Object.assign({ id, name, online: true, sub: true, mic: false, vtype: 'video', sched: true, scene: id, rec: [] }, extra || {});
+  }
+
+  // ---------- Dünya ----------
+  function baseWorld() {
+    const reals = {
+      merkez: {
+        id: 'merkez', name: 'Merkez NVR', kind: 'NVR', site: 'lan', ip: '192.168.1.10', port: 8000, dhcp: false,
+        active: true, power: true, mac: '44:19:b6:2a:10:01', model: 'NVR · 8 kanal · PoE',
+        users: { admin: { pass: 'Merkez2024!', live: true, admin: true, bind: '0.0.0.0' } },
+        maxConn: 16, sessions: [], time2019: false,
+        hdds: [{ id: 1, size: '4 TB', status: 'normal', free: '%38' }],
+        channels: [ch('giris', 'Giriş Kapısı'), ch('otopark', 'Otopark'), ch('kasa', 'Kasa Odası'), ch('depo', 'Depo', { mic: true })],
+      },
+      lobi: {
+        id: 'lobi', name: 'Lobi Kamera', kind: 'IPC', site: 'lan', ip: '192.168.1.30', port: 8000, dhcp: false,
+        active: true, power: true, mac: '44:19:b6:7c:22:5e', model: 'IP Kamera · Dome 4MP',
+        users: { admin: { pass: 'Lobi.4MP9', live: true, admin: true, bind: '0.0.0.0' } },
+        maxConn: 10, sessions: [], time2019: false,
+        hdds: [], channels: [ch('lobi', 'Lobi')],
+      },
+      sube: {
+        id: 'sube', name: 'Şube NVR', kind: 'NVR', site: 'sube', ip: '192.168.2.64', port: 8000, dhcp: false,
+        active: true, power: true, mac: '44:19:b6:91:0a:c3', model: 'NVR · 4 kanal',
+        users: { admin: { pass: 'Sube#2210', live: true, admin: true, bind: '0.0.0.0' } },
+        maxConn: 16, sessions: [], time2019: false,
+        hdds: [{ id: 1, size: '2 TB', status: 'normal', free: '%61' }],
+        channels: [ch('kasa', 'Şube Kasa'), ch('giris', 'Şube Giriş')],
+      },
+      arka: {
+        id: 'arka', name: 'Arka Kapı Kamera', kind: 'IPC', site: 'lan', ip: '192.168.1.64', port: 8000, dhcp: false,
+        active: false, power: false, mac: '44:19:b6:e4:31:77', model: 'IP Kamera · Bullet 4MP (yeni)',
+        users: {}, maxConn: 10, sessions: [], time2019: false,
+        hdds: [], channels: [ch('arka', 'Arka Kapı')],
+      },
+    };
+    const today = dayStr(0), yday = dayStr(-1);
+    for (const r of Object.values(reals)) {
+      if (!r.hdds.length) continue;
+      for (const c of r.channels) c.rec = [{ day: yday, from: 0, to: 1440 }, { day: today, from: 0, to: START }];
+    }
+    return {
+      reals,
+      entries: [
+        { id: 'e_merkez', name: 'Merkez NVR', ip: '192.168.1.10', port: 8000, user: 'admin', pass: 'Merkez2024!', link: 'merkez' },
+        { id: 'e_lobi', name: 'Lobi Kamera', ip: '192.168.1.30', port: 8000, user: 'admin', pass: 'Lobi.4MP9', link: 'lobi' },
+        { id: 'e_sube', name: 'Şube NVR', ip: SUBE_PUBLIC, port: 8000, user: 'admin', pass: 'Sube#2210', link: 'sube' },
+      ],
+      router: {
+        forwards: [
+          { ext: 8000, ip: '192.168.2.64', port: 8000, note: 'NVR sunucu portu' },
+          { ext: 554, ip: '192.168.2.64', port: 554, note: 'RTSP' },
+          { ext: 80, ip: '192.168.2.64', port: 80, note: 'Web' },
+        ],
+      },
+      vault: [
+        { date: '02.09', title: 'Merkez NVR — admin', body: 'Kullanıcı: admin · Şifre: Merkez2024!' },
+        { date: '02.09', title: 'Lobi Kamera — admin', body: 'Kullanıcı: admin · Şifre: Lobi.4MP9' },
+        { date: '14.10', title: 'Şube NVR — admin', body: 'Kullanıcı: admin · Şifre: Sube#2210' },
+      ],
+      windows: [null, null, null, null],
+    };
+  }
+
+  // ---------- Vardiyalar ----------
+  const SHIFTS_4200 = [
+    {
+      id: 's1', name: 'Nöbete Hoş Geldin', par: 22,
+      intro: 'İlk nöbetin. Ekranda dört pencere açık ama ikisi hata veriyor. Hata kodlarını oku, düzelt. Bir de dışarıda kazı var, kulağın Otopark kamerasında olsun.',
+      setup(S) {
+        const lobi = S.reals.lobi; lobi.channels[0].sub = false;
+        S.windows = [
+          { entry: 'e_lobi', ch: 'lobi', stream: 'sub', audio: false },
+          { entry: 'e_merkez', ch: 'depo', stream: 'sub', audio: true },
+          { entry: 'e_merkez', ch: 'giris', stream: 'sub', audio: false },
+          { entry: 'e_merkez', ch: 'otopark', stream: 'sub', audio: false },
+        ];
+      },
+      incidents: [
+        {
+          id: 'lobi91', at: 0, weight: 1, from: 'Güvenlik görevlisi Deniz',
+          title: 'Lobi görüntüsü açılmıyor',
+          ticket: 'Lobi kamerasını açmaya çalıştım, pencerenin altında HCNetSDK.dll[91] yazıyor. Diğerleri açılıyor.',
+          hint: '91 numaralı hata çoğunlukla alt akışın (sub-stream) alınamadığı anlamına gelir. Pencerenin araç çubuğunda akışı Ana Akış\'a çevir ya da kameranın alt akışını Admin > Uzaktan Yapılandırma > Video/Ses\'ten aç.',
+          check: (S) => liveOk(S, 'lobi:lobi'), cards: ['k91'],
+        },
+        {
+          id: 'depoAudio', at: 0, weight: 1, from: 'Güvenlik görevlisi Deniz',
+          title: 'Depoda ses açınca görüntü gitti',
+          ticket: 'Depoda bir ses duyduk sandım, pencerede hoparlör simgesine bastım. Şimdi Playctrl.dll[2] diyor, görüntü de yok.',
+          hint: 'Ses açık ama kanal yalnızca video gönderiyor. Ya sesi kapat ya da (Depo kamerasında mikrofon var) Admin > Uzaktan Yapılandırma > Video/Ses\'te akış türünü "Video ve Ses" yap.',
+          check: (S) => liveOk(S, 'merkez:depo'), cards: ['kAudio'],
+        },
+        {
+          id: 'otoparkCable', at: 6, weight: 1, from: 'Güvenlik amiri Selin',
+          title: 'Otopark görüntüsü kesildi',
+          ticket: 'Otopark kamerası birden karardı. Dışarıda belediye kazı yapıyor. Diğer kameralar duruyor mu bir bak.',
+          onAppear(S) { S.reals.merkez.channels[1].online = false; },
+          hint: 'NVR\'ın diğer kanalları çalışıyorsa sorun NVR\'da değil, o kameradadır. Admin > Uzaktan Yapılandırma > Kanallar\'da durumu gör, sonra Araçlar & Saha\'dan teknisyeni doğrudan Otopark kamerasına gönder. NVR\'ı yeniden başlatmak bunu çözmez.',
+          check: (S) => S.reals.merkez.channels[1].online, cards: ['kChan'],
+        },
+      ],
+    },
+    {
+      id: 's2', name: 'Adres Nerede?', par: 18,
+      intro: 'Akşamüstü elektrik gidip geldi. Bazı cihazlar adres değiştirmiş olabilir. Hata 7\'yi gördüğünde tahmin yürütme, ağda ara.',
+      setup(S) {
+        const l = S.reals.lobi; l.ip = '192.168.1.87'; l.dhcp = true;
+        S.windows = [
+          { entry: 'e_lobi', ch: 'lobi', stream: 'main', audio: false },
+          { entry: 'e_merkez', ch: 'giris', stream: 'sub', audio: false },
+          { entry: 'e_merkez', ch: 'kasa', stream: 'sub', audio: false },
+          { entry: 'e_merkez', ch: 'otopark', stream: 'sub', audio: false },
+        ];
+      },
+      incidents: [
+        {
+          id: 'lobiIp', at: 0, weight: 1, from: 'Güvenlik görevlisi Deniz',
+          title: 'Lobi kamerası çevrimdışı',
+          ticket: 'Elektrik kesintisinden beri Lobi kamerası listede çevrimdışı. Hata kodu 7. Kameranın ışığı yanıyor ama.',
+          hint: 'Hata 7 = bağlanılamadı. Admin Paneli > Cihaz Yönetimi > Çevrimiçi Cihazlar\'da tara. Kamera başka bir IP\'de görünüyorsa kalıcı çözüm SADP\'den sabit IP vermek (DHCP kapalı). Sadece listedeki IP\'yi düzeltirsen DHCP onu yine değiştirebilir.',
+          check: (S) => realReachable(S, 'lobi'), cards: ['k7', 'kDHCP'],
+        },
+        {
+          id: 'merkezPort', at: 4, weight: 4, from: 'Gündüz vardiyasından Mert (not)',
+          title: 'Merkez NVR\'ın dört kanalı da kapkara',
+          ticket: 'Selam, Merkez NVR\'ı listede "düzelttim", web arayüzü 80 ile açılıyor ya, onu yazdım. Kolay gelsin! (Şimdi dört kanal da hata 7 veriyor.)',
+          onAppear(S) { const e = S.entries.find((x) => x.link === 'merkez'); if (e) e.port = 80; },
+          hint: 'HikCentral Professional cihazı sunucu portuyla (varsayılan 8000) ekler. 80 web arayüzünün portudur. Çevrimiçi Cihazlar taramasında NVR\'ın IP ve portunu gör, Admin Paneli > Cihaz Yönetimi > Düzenle ile portu 8000 yap.',
+          check: (S) => realReachable(S, 'merkez'), cards: ['kPort'],
+        },
+        {
+          id: 'lobiAgain', at: 12, weight: 1, from: 'Güvenlik görevlisi Deniz',
+          title: 'Lobi yine gitti!',
+          ticket: 'Lobi kamerası az önce çalışıyordu, yine çevrimdışı oldu. Router\'ı biri yeniden başlatmış.',
+          onAppear(S) {
+            const l = S.reals.lobi;
+            if (!l.dhcp) return false; // sabit IP verildiyse bu olay yaşanmaz
+            l.ip = '192.168.1.91'; return true;
+          },
+          hint: 'DHCP açık kaldıkça kamera her yeniden başlatmada yeni adres alabilir. Çevrimiçi Cihazlar\'dan kameraya sabit bir IP ver (DHCP kapalı) ve listeyi o IP\'ye göre ayarla.',
+          check: (S) => realReachable(S, 'lobi') && !S.reals.lobi.dhcp, cards: ['kDHCP'],
+        },
+      ],
+    },
+    {
+      id: 's3', name: 'Şifre Gecesi', par: 24,
+      intro: 'Bilgi İşlem bugün güvenlik denetimi yaptı: şifreler ve hesaplar değişti. Şifreyi tahmin etmek yok, Şifre Kasası\'na bak. Hatalı denemeler cihazı kilitler.',
+      setup(S) {
+        S.reals.merkez.users.admin.pass = 'Kule#4821';
+        S.vault.push({ date: '10.12 · 18:30', title: 'Merkez NVR — admin (YENİ)', body: 'Denetim sonrası değişti. Kullanıcı: admin · Şifre: Kule#4821 · Eski şifre artık geçersiz.' });
+        S.vault.push({ date: '10.12 · 18:35', title: 'Şube NVR — operator', body: 'Yeni personel için açıldı. Kullanıcı: operator · Şifre: SubeOp.77 · Yetki: yalnızca oynatma.' });
+        S.vault.push({ date: '10.12 · 18:40', title: 'Lobi Kamera — izleme', body: 'Resepsiyon ekranı için. Kullanıcı: izleme · Şifre: Izle.2025 · Kural: resepsiyon bu hesapla izler, admin ile değil.' });
+        S.windows = [
+          { entry: 'e_merkez', ch: 'giris', stream: 'sub', audio: false },
+          { entry: 'e_merkez', ch: 'kasa', stream: 'sub', audio: false },
+          { entry: 'e_lobi', ch: 'lobi', stream: 'sub', audio: false },
+          null,
+        ];
+      },
+      incidents: [
+        {
+          id: 'merkezPass', at: 0, weight: 4, from: 'Güvenlik amiri Selin',
+          title: 'Merkez NVR şifre hatası',
+          ticket: 'Merkez NVR "kullanıcı adı veya şifre hatalı" diyor (hata 1). Bütün kameralar gitti. Acele et ama sakın rastgele şifre deneme, geçen sefer kilitlenmişti.',
+          hint: 'Şifre Kasası\'ndaki en yeni Merkez kaydını kullan. Admin Paneli > Cihaz Yönetimi > Düzenle ile şifreyi gir. Üç hatalı denemede cihaz 30 dakika kilitlenir (hata 153).',
+          check: (S) => realReachable(S, 'merkez'), cards: ['k1', 'k153'],
+        },
+        {
+          id: 'subePerm', at: 5, weight: 2, from: 'Şube müdürü Ece',
+          title: 'Şube kameraları "yetki" hatası veriyor',
+          ticket: 'Yeni arkadaş Şube NVR\'ı sizin listeye kendi operator hesabıyla yeniden eklemiş. Şube Kasa\'yı açınca HCNetSDK.dll[2] çıkıyor.',
+          onAppear(S) {
+            S.reals.sube.users.operator = { pass: 'SubeOp.77', live: false, admin: false, bind: '0.0.0.0' };
+            const e = S.entries.find((x) => x.link === 'sube'); if (e) { e.user = 'operator'; e.pass = 'SubeOp.77'; }
+            S.windows[3] = { entry: e ? e.id : 'e_sube', ch: 'kasa', stream: 'sub', audio: false };
+          },
+          hint: '[2] = yetersiz izin. Hesabın uzaktan canlı izleme yetkisi yok. Admin > Uzaktan Yapılandırma\'ya admin ile gir, Kullanıcılar\'da operator\'a canlı izleme iznini ver ya da cihazı listede admin hesabıyla düzenle.',
+          check: (S) => liveOk(S, 'sube:kasa'), cards: ['k2'],
+        },
+        {
+          id: 'lobiBind', at: 12, weight: 1, from: 'Resepsiyon',
+          title: 'Resepsiyon ekranı Lobi\'yi açamıyor',
+          ticket: 'Lobi kamerasını kurala uygun olarak "izleme" hesabıyla ekledik ama hata 55 veriyor. Admin\'e geçmeyin lütfen, denetim yasakladı.',
+          onAppear(S) {
+            S.reals.lobi.users.izleme = { pass: 'Izle.2025', live: true, admin: false, bind: '192.168.1.15' };
+            const e = S.entries.find((x) => x.link === 'lobi'); if (e) { e.user = 'izleme'; e.pass = 'Izle.2025'; }
+          },
+          hint: 'Hata 55 = IP adresi eşleşmiyor: hesap başka bir bilgisayarın IP\'sine bağlanmış. Admin > Uzaktan Yapılandırma\'ya Lobi\'nin admin hesabıyla gir, Kullanıcılar > izleme\'nin bağlı IP\'sini 0.0.0.0 yap. Listedeki giriş "izleme" olarak kalmalı.',
+          check: (S) => liveOk(S, 'lobi:lobi') && ['0.0.0.0', PC_IP].includes(S.reals.lobi.users.izleme.bind) && liveUser(S, 'lobi:lobi') === 'izleme',
+          cards: ['k55'],
+        },
+      ],
+    },
+    {
+      id: 's4', name: 'Kayıt Nerede?', par: 28,
+      intro: 'Canlı görüntü her şey değildir. Bu gece sorular oynatmadan gelecek: kayıt var mı, doğru tarihte mi, disk sağlam mı? Disk başlatmak her şeyi siler, dikkat.',
+      setup(S) {
+        const yday = dayStr(-1);
+        const kasa = S.reals.merkez.channels[2]; kasa.sched = false; kasa.rec = [{ day: yday, from: 0, to: 840 }];
+        const m = S.reals.merkez; m.time2019 = true;
+        for (const c of m.channels) {
+          c.rec = c.rec.map((r) => (r.day === dayStr(0) ? Object.assign({}, r, { to: 180 }) : r));
+          if (c.sched) c.rec.push({ day: '2019-01-01', from: 0, to: START - 185 });
+        }
+        const sb = S.reals.sube; sb.hdds = [{ id: 1, size: '4 TB', status: 'uninit', free: '—' }];
+        for (const c of sb.channels) c.rec = [];
+        S.windows = [
+          { entry: 'e_merkez', ch: 'giris', stream: 'sub', audio: false },
+          { entry: 'e_merkez', ch: 'kasa', stream: 'sub', audio: false },
+          { entry: 'e_sube', ch: 'kasa', stream: 'sub', audio: false },
+          { entry: 'e_sube', ch: 'giris', stream: 'sub', audio: false },
+        ];
+      },
+      incidents: [
+        {
+          id: 'kasaSched', at: 0, weight: 1, from: 'Müdür Bey\'in asistanı',
+          title: 'Kasa\'nın dünkü kaydı yok',
+          ticket: 'Müdür dün öğleden sonra kasa odasında olanların kaydını istiyor. Oynatmada aradım, hiçbir şey çıkmadı. Canlıda görüntü var ama.',
+          hint: 'Oynatma\'da Kasa\'yı dün için ara: kayıt nerede bitiyor? Canlı görüntü var ama kayıt yoksa Admin > Uzaktan Yapılandırma > Kayıt Planı\'na bak. Kaybolan saatler geri gelmez, ama planı açmazsan kayıp büyür.',
+          check: (S) => S.reals.merkez.channels[2].sched, cards: ['kSched'],
+        },
+        {
+          id: 'merkezTime', at: 3, weight: 4, from: 'Güvenlik amiri Selin',
+          title: 'Bugünün kayıtları kayıp',
+          ticket: 'Gece 03:00 civarı elektrik kesilmişti. Merkez\'de bugünün kayıtlarını arıyorum, sabah 03:00\'ten sonrası yok. Dünkü kayıtlar duruyor. Kayıt mı durdu?',
+          hint: 'Kayıt durmamış olabilir, yanlış tarihe yazılıyor olabilir. Admin > Uzaktan Yapılandırma > Zaman\'da cihaz saatine bak. Oynatmada 01.01.2019\'u ara. Çözüm: PC ile senkronize et.',
+          check: (S) => !S.reals.merkez.time2019, cards: ['kTime'],
+        },
+        {
+          id: 'subeHdd', at: 9, weight: 2, from: 'Şube müdürü Ece',
+          title: 'Şube\'de disk değişti, kayıt yok',
+          ticket: 'Bugün Şube NVR\'ın bozuk diskini teknisyen yenisiyle değiştirdi. Canlı görüntü geliyor ama oynatmada hiç kayıt yok.',
+          hint: 'Yeni takılan disk "Başlatılmamış" görünür ve başlatılmadan kayıt yapılmaz. Admin > Uzaktan Yapılandırma > Depolama\'da DOĞRU cihazı (Şube NVR) seçtiğinden emin ol ve yalnızca o diski başlat.',
+          check: (S) => S.reals.sube.hdds.every((h) => h.status === 'normal'), cards: ['kHDD'],
+        },
+      ],
+    },
+    {
+      id: 's5', name: 'Yoğun Gece', par: 55,
+      intro: 'Son nöbet, her şey bir arada. Önce en çok kanalı kör bırakan arızaya bak. Teknisyen 15 dakikada gelir; gerçekten gerekiyorsa gönder.',
+      setup(S) {
+        S.router.forwards = [];
+        S.windows = [
+          { entry: 'e_merkez', ch: 'giris', stream: 'sub', audio: false },
+          { entry: 'e_sube', ch: 'kasa', stream: 'sub', audio: false },
+          { entry: 'e_lobi', ch: 'lobi', stream: 'sub', audio: false },
+          { entry: 'e_merkez', ch: 'kasa', stream: 'sub', audio: false },
+        ];
+      },
+      incidents: [
+        {
+          id: 'subeFwd', at: 0, weight: 2, from: 'Şube müdürü Ece',
+          title: 'Şube tamamen çevrimdışı',
+          ticket: 'Bugün internet sağlayıcısı modemimizi yenisiyle değiştirdi. İnternetimiz var, NVR\'ın ışıkları normal, ama sizde Şube çevrimdışı görünüyormuş (hata 7).',
+          hint: 'Dış IP\'ye ping at: cevap geliyorsa modem ayakta. Port testiyle 8000\'i dene. Kapalıysa Araçlar & Saha > Şube modemi\'nde 8000 → 192.168.2.64:8000 yönlendirmesini ekle.',
+          check: (S) => realReachable(S, 'sube'), cards: ['kFwd'],
+        },
+        {
+          id: 'merkezConn', at: 3, weight: 4, from: 'Güvenlik görevlisi Deniz',
+          title: 'Merkez kanalları [5] hatası veriyor',
+          ticket: 'Giriş Kapısı\'nı açamıyorum: HCNetSDK.dll[5]. Diğer Merkez kameraları da aynı. Eski bilgisayarlar hâlâ açık kalmış olabilir.',
+          onAppear(S) {
+            const m = S.reals.merkez; m.sessions = [];
+            const ips = ['192.168.1.15', '192.168.1.15', '192.168.1.15', '192.168.1.16', '192.168.1.16', '192.168.1.44'];
+            for (let i = 0; i < m.maxConn; i++) m.sessions.push({ id: i + 1, user: i < 12 ? 'admin' : 'izleme', ip: ips[i % ips.length], since: (i * 37) % 600 + 30 });
+          },
+          hint: '[5] = cihaz azami bağlantı sayısına ulaştı. Admin > Uzaktan Yapılandırma > Çevrimiçi Kullanıcılar\'dan eski bilgisayarların bağlantısını kes. Yeniden başlatmak da çözer ama dört kanalı dakikalarca düşürür.',
+          check: (S) => liveOk(S, 'merkez:giris'), cards: ['k5'],
+        },
+        {
+          id: 'arkaNew', at: 8, weight: 1, from: 'Teknik ekip',
+          title: 'Yeni Arka Kapı kamerası',
+          ticket: 'Arka kapıya yeni kamerayı taktık, ağda. Kutusundan çıktığı gibi, hiç ayar yapmadık. Listeye ekleyip görüntüyü kontrol eder misin?',
+          onAppear(S) { S.reals.arka.power = true; },
+          hint: 'Yeni cihazlar "Etkin değil" gelir. Çevrimiçi Cihazlar\'da bul, güçlü bir şifreyle etkinleştir (8-16 karakter, en az iki tür: harf/rakam/simge), sonra o IP ve 8000 portuyla ekle, canlı izlemede aç.',
+          check: (S) => liveOk(S, 'arka:arka'), cards: ['kAct'],
+        },
+        {
+          id: 'lobiLock', at: 14, weight: 1, from: 'Resepsiyon',
+          title: 'Lobi "kullanıcı kilitli" diyor',
+          ticket: 'Stajyer Lobi kamerasına eski şifreyle defalarca girmeye çalışmış. Şimdi hata 153 veriyor.',
+          onAppear(S) { S.lock.lobi = S.clock + 25; },
+          hint: '153 = kullanıcı kilitli. Kilit yaklaşık 30 dakikada kendiliğinden açılır. Cihazı kapatıp açmak (teknisyenle güç döngüsü, 15 dk) kilidi hemen kaldırır. Hangisi daha kısa, hesapla. Sonra canlı izlemede aç.',
+          check: (S) => liveOk(S, 'lobi:lobi'), cards: ['k153'],
+        },
+      ],
+    },
+  ];
+
+  // ---------- iVMS-4200 Lite vardiyaları ----------
+  const findE = (S, real) => S.entries.find((x) => x.link === real);
+  const SHIFTS_LITE = [
+    {
+      id: 'l1', name: 'Yeni Kurulum', par: 18,
+      intro: 'Kontrol odasının bilgisayarı yenilendi ve iVMS-4200 Lite kuruldu. Cihaz listesi bomboş, ekranlar kara. Cihazları bul ve ekle. Şifreler Araçlar & Saha > Şifre Kasası\'nda.',
+      setup(S) { S.entries = []; S.windows = [null, null, null, null]; S.reals.merkez.channels[2].sub = false; },
+      incidents: [
+        {
+          id: 'addMerkez', at: 0, weight: 4, from: 'Bilgi İşlem',
+          title: 'Merkez NVR listede yok',
+          ticket: 'Lite kuruldu, liste boş. Merkez NVR\'ı ekle: Giriş, Otopark, Kasa ve Depo kameraları ona bağlı. IP\'sini tam hatırlamıyoruz, 192.168.1.1x gibi bir şeydi.',
+          hint: 'Admin Paneli > Cihaz Yönetimi > Çevrimiçi cihazlar > Tara. NVR\'ı bul, "Ekle" ile IP\'si ve 8000 portuyla, admin şifresiyle ekle. Şifre, Şifre Kasası\'nda.',
+          check: (S) => realReachable(S, 'merkez'), cards: ['kLite', 'kPort'],
+        },
+        {
+          id: 'addLobi', at: 0, weight: 1, from: 'Bilgi İşlem',
+          title: 'Lobi kamerası da eklensin',
+          ticket: 'Lobi kamerası NVR\'a değil, doğrudan ağa bağlı. Onu da ayrı bir cihaz olarak listeye ekle.',
+          hint: 'IP kameralar da tek başına cihaz olarak eklenir. Taramada Lobi kamerasını bul ve kendi admin şifresiyle ekle.',
+          check: (S) => realReachable(S, 'lobi'), cards: ['k7'],
+        },
+        {
+          id: 'kasa91', at: 5, weight: 1, from: 'Güvenlik görevlisi Deniz',
+          title: 'Kasa Odası açılmıyor',
+          ticket: 'Kasa Odası\'nı açtım, HCNetSDK.dll[91] yazıyor. Öteki kameralar açılıyor.',
+          onAppear(S) { const e = findE(S, 'merkez'); if (e) S.windows[0] = { entry: e.id, ch: 'kasa', stream: 'sub', audio: false }; },
+          hint: '91 = alt akış alınamıyor. Penceredeki "Ana" düğmesiyle ana akışa geç ya da Admin > Uzaktan Yapılandırma > Video/Ses\'ten alt akışı aç.',
+          check: (S) => liveOk(S, 'merkez:kasa'), cards: ['k91'],
+        },
+      ],
+    },
+    {
+      id: 'l2', name: 'Uzaktaki Şube', par: 30,
+      intro: 'Eskiden Şube\'yi Hik-Connect hesabıyla izliyordunuz. Lite\'ta bulut ile ekleme yok. Uzak cihaz IP ve port yönlendirmeyle eklenir.',
+      setup(S) {
+        S.entries = S.entries.filter((e) => e.link !== 'sube');
+        S.router.forwards = [{ ext: 80, ip: '192.168.2.64', port: 80, note: 'Web' }];
+        S.windows = [
+          { entry: 'e_merkez', ch: 'giris', stream: 'sub', audio: false },
+          { entry: 'e_merkez', ch: 'otopark', stream: 'sub', audio: false },
+          { entry: 'e_lobi', ch: 'lobi', stream: 'sub', audio: false },
+          null,
+        ];
+      },
+      incidents: [
+        {
+          id: 'addSube', at: 0, weight: 2, from: 'Şube müdürü Ece',
+          title: 'Şube NVR\'ı Lite\'a ekle',
+          ticket: 'Eski bilgisayarda Şube\'yi Hik-Connect seri numarasıyla görüyorduk. Lite\'ta o seçenek yok. Şube\'nin dış IP\'si 203.0.113.10, modemde sadece web arayüzü (80) açılmış.',
+          hint: 'Lite\'ta uzak cihaz IP/alan adı ile eklenir: 203.0.113.10, port 8000. Port testi 8000\'i kapalı gösterirse Şube modemine 8000 → 192.168.2.64:8000 kuralını ekle, sonra cihazı ekle.',
+          check: (S) => realReachable(S, 'sube'), cards: ['kLite', 'kFwd'],
+        },
+        {
+          id: 'lobiIp', at: 3, weight: 1, from: 'Güvenlik görevlisi Deniz',
+          title: 'Lobi kamerası çevrimdışı',
+          ticket: 'Elektrik gidip geldi, Lobi kamerası çevrimdışı (hata 7). Kameranın ışığı yanıyor.',
+          onAppear(S) { const l = S.reals.lobi; l.ip = '192.168.1.87'; l.dhcp = true; },
+          hint: 'Taramada Lobi\'yi bul. Başka bir IP almışsa en iyisi SADP\'den sabit IP vermek (DHCP kapalı).',
+          check: (S) => realReachable(S, 'lobi'), cards: ['kDHCP'],
+        },
+        SHIFTS_4200[4].incidents[1],
+      ].map((d) => (d.id === 'merkezConn' ? Object.assign({}, d, { at: 8 }) : d)),
+    },
+    {
+      id: 'l3', name: 'Şifre ve Kilit', par: 45,
+      intro: 'Denetim sonrası şifreler değişti, yeni bir kamera takıldı ve stajyer bir kamerayı kilitledi. Şifre tahmin etmek yok.',
+      setup(S) { SHIFTS_4200[2].setup(S); },
+      incidents: [
+        SHIFTS_4200[2].incidents[0],
+        Object.assign({}, SHIFTS_4200[4].incidents[2], { at: 4 }),
+        Object.assign({}, SHIFTS_4200[4].incidents[3], { at: 10 }),
+      ],
+    },
+    Object.assign({}, SHIFTS_4200[3], { id: 'l4', par: 28 }),
+  ];
+  const SHIFTS = root.GAME_VARIANT === 'lite' ? SHIFTS_LITE : SHIFTS_4200;
+  // ---------- Öğretici: adım adım çözüm (metin, sekme, vurgulanacak öğe) ----------
+  const STEPS = {
+    lobi91: [
+      ['Hata kodunu oku: HCNetSDK.dll[91] = kanal alt akışı (düşük çözünürlüklü akış) veremiyor.', 'live', '.win[data-key="lobi:lobi"]'],
+      ['Lobi penceresinin altındaki "Ana" düğmesine bas. Görüntü ana akıştan gelir ve açılır.', 'live', '.win[data-key="lobi:lobi"] button[data-stream$="|main"]'],
+      ['İsteğe bağlı kalıcı çözüm: Admin > Uzaktan Yapılandırma > Lobi Kamera > Giriş yap > Video/Ses: alt akışı "Açık" yap > Kaydet.', 'rc', '#rcIn, [data-sec="video"]'],
+    ],
+    depoAudio: [
+      ['Playctrl.dll[2] = ses açık ama kanal yalnızca görüntü gönderiyor.', 'live', '.win[data-key="merkez:depo"]'],
+      ['En hızlısı: Depo penceresindeki "Ses açık" düğmesine basıp sesi kapat.', 'live', '.win[data-key="merkez:depo"] button[data-audio]'],
+      ['Ses gerekiyorsa: Admin > Uzaktan Yapılandırma > Merkez NVR > Giriş yap > Video/Ses > Depo: akış türü "Video ve Ses" > Kaydet.', 'rc', '#rcIn, [data-sec="video"]'],
+    ],
+    otoparkCable: [
+      ['Önce hangi kanalların çalıştığını gör: Admin > Uzaktan Yapılandırma > Cihaz: Merkez NVR > "Giriş yap".', 'rc', '#rcIn'],
+      ['"Kamera kanalları"nda Otopark "Çevrimdışı", ötekiler çevrimiçi. Sorun NVR\'da değil, o kamerada.', 'rc', '[data-sec="channels"]'],
+      ['Araçlar & Saha > Teknisyen: Cihaz "Merkez NVR", Hedef "Otopark kamerası".', 'tools', '#tR, #tC'],
+      ['"Güç ve kabloyu kontrol et"e bas (15 dk). NVR\'ı yeniden başlatma: dört kanalı birden keser, kabloyu da onarmaz.', 'tools', '#tChk'],
+    ],
+    lobiIp: [
+      ['Hata 7 = bilgisayar cihaza ulaşamıyor. Admin Paneli > Cihaz Yönetimi\'ne geç.', 'dev', '.tabs [data-tab="dev"]'],
+      ['"Tara"ya bas: yerel ağdaki cihazlar gerçek IP adresleriyle listelenir (gerçek programdaki "Çevrimiçi cihazlar"/SADP).', 'dev', '#dScan'],
+      ['Lobi kamerası (Dome) başka bir IP\'de ve DHCP "Açık" görünür. Satırındaki "IP değiştir"e bas.', 'dev', '[data-sadpip="lobi"]'],
+      ['DHCP: Kapalı, IPv4: 192.168.1.30, yönetici şifresi: Lobi.4MP9 > Değiştir. Kamera listedeki adrese sabitlenir.', 'dev', '[data-sadpip="lobi"]'],
+    ],
+    merkezPort: [
+      ['Admin Paneli > Cihaz Yönetimi\'nde Merkez NVR satırına bak: Port 80 yazıyor. 80 web sayfasının portu, HikCentral Professional ise 8000 kullanır.', 'dev', '[data-edit="e_merkez"]'],
+      ['Merkez NVR satırında "Düzenle"ye bas.', 'dev', '[data-edit="e_merkez"]'],
+      ['Port alanını 8000 yap > "Kaydet ve bağlan".', 'dev', '[data-edit="e_merkez"]'],
+    ],
+    lobiAgain: [
+      ['DHCP açık kaldığı için kamera yine adres değiştirdi. Admin Paneli > Cihaz Yönetimi > Tara.', 'dev', '#dScan'],
+      ['Lobi satırında "IP değiştir": DHCP Kapalı, IPv4 192.168.1.30, şifre Lobi.4MP9 > Değiştir.', 'dev', '[data-sadpip="lobi"]'],
+      ['Listedeki Lobi kaydı 192.168.1.30 değilse "Düzenle" ile 192.168.1.30 yap.', 'dev', '[data-edit]'],
+    ],
+    merkezPass: [
+      ['Hata 1 = kullanıcı adı veya şifre yanlış. Tahmin etme! Araçlar & Saha > Şifre Kasası\'na bak.', 'tools', '.vault'],
+      ['En yeni Merkez kaydı: admin / Kule#4821 (eski şifre artık geçmiyor).', 'tools', '.vault'],
+      ['Admin Paneli > Cihaz Yönetimi > Merkez NVR > Düzenle > Şifre: Kule#4821 > Kaydet ve bağlan.', 'dev', '[data-edit="e_merkez"]'],
+    ],
+    subePerm: [
+      ['[2] = yetki yok. Liste, canlı izleme izni olmayan "operator" hesabıyla eklenmiş.', 'dev', '[data-edit="e_sube"]'],
+      ['Kolay yol: Admin Paneli > Cihaz Yönetimi > Şube NVR > Düzenle: kullanıcı admin, şifre Sube#2210 > Kaydet ve bağlan.', 'dev', '[data-edit="e_sube"]'],
+      ['Diğer yol: Admin > Uzaktan Yapılandırma > Şube NVR\'a admin / Sube#2210 ile gir > Kullanıcılar > operator: canlı izleme "İzinli" > Kaydet.', 'rc', '#rcIn, [data-sec="users"]'],
+    ],
+    lobiBind: [
+      ['Hata 55 = "izleme" hesabı eski bir bilgisayarın IP\'sine (192.168.1.15) bağlanmış. Kural gereği liste "izleme" ile kalmalı.', 'rc', '.tabs [data-tab="rc"]'],
+      ['Admin > Uzaktan Yapılandırma > Cihaz: Lobi Kamera > Kullanıcı alanına admin, şifreye Lobi.4MP9 yaz > Giriş yap.', 'rc', '#rcE, #rcIn'],
+      ['Kullanıcılar > izleme satırında Bağlı IP\'yi 0.0.0.0 yap > Kaydet.', 'rc', '[data-sec="users"], [data-ubind]'],
+      ['İzleme\'de Lobi penceresi açılır (gerekirse "Kanal" > Lobi).', 'live', '.win'],
+    ],
+    kasaSched: [
+      ['Oynatma > Merkez NVR > Kasa Odası > "Dün" > Ara. Kayıt 14:00\'te bitiyor: o saatten beri kayıt yok.', 'pb', '#pbY, #pbGo'],
+      ['Admin > Uzaktan Yapılandırma > Merkez NVR > Giriş yap > Kayıt planı.', 'rc', '#rcIn, [data-sec="sched"]'],
+      ['Kasa Odası "Plan kapalı": "Aç (Sürekli 7/24)"e bas. Kaybolan saatler geri gelmez ama kayıt şimdi başlar.', 'rc', '[data-sched]'],
+    ],
+    merkezTime: [
+      ['Admin > Uzaktan Yapılandırma > Merkez NVR > Giriş yap > Zaman.', 'rc', '#rcIn, [data-sec="time"]'],
+      ['Cihaz saati 01.01.2019: elektrik kesintisinden sonra saat sıfırlanmış, kayıtlar o tarihe yazılıyor.', 'rc', '[data-sec="time"]'],
+      ['"PC ile senkronize et"e bas. (Merak edersen Oynatma\'da 01.01.2019\'u ara: bugünün kayıtları orada.)', 'rc', '#tSync'],
+    ],
+    subeHdd: [
+      ['Admin > Uzaktan Yapılandırma > Cihaz: Şube NVR (Merkez değil!) > Giriş yap.', 'rc', '#rcE, #rcIn'],
+      ['Depolama: HDD 1 "Başlatılmamış". Yeni disk başlatılmadan kayıt almaz.', 'rc', '[data-sec="hdd"]'],
+      ['Yalnızca bu diskte "Başlat"a bas ve onayla. Durumu "Normal" olan bir diski başlatırsan bütün kayıtlar silinir.', 'rc', '[data-init]'],
+    ],
+    subeFwd: [
+      ['Araçlar & Saha > IP: 203.0.113.10 > Ping. Yanıt geliyorsa modem ve internet çalışıyor.', 'tools', '#tIp, #tPing'],
+      ['Port: 8000 > Port testi: KAPALI. Yeni modemde port yönlendirmesi yok.', 'tools', '#tPt'],
+      ['Şube modemi: Dış port 8000, İç IP 192.168.2.64, İç port 8000 > Kural ekle.', 'tools', '#fE, #fAdd'],
+    ],
+    merkezConn: [
+      ['[5] = cihazın bağlantı sınırı dolmuş. Admin > Uzaktan Yapılandırma > Merkez NVR > Giriş yap.', 'rc', '#rcIn'],
+      ['Çevrimiçi kullanıcılar: eski bilgisayarların (192.168.1.15, .16, .44) bağlantıları yer kaplıyor.', 'rc', '[data-sec="online"]'],
+      ['Birkaç eski bağlantıda "Bağlantıyı kes"e bas.', 'rc', '[data-kick]'],
+      ['İzleme\'de Giriş Kapısı penceresi açılır; kapalıysa "Kanal" > Giriş Kapısı.', 'live', 'button[data-pick]'],
+    ],
+    arkaNew: [
+      ['Admin Paneli > Cihaz Yönetimi > Tara: yeni kamera "Etkin değil" olarak 192.168.1.64\'te görünür.', 'dev', '#dScan'],
+      ['"Etkinleştir"e bas, güçlü bir şifre ver: 8-16 karakter, harf ve rakam karışık (ör. Arka2026x). Şifre kasaya eklenir.', 'dev', '[data-act="arka"]'],
+      ['Yeniden Tara > kamera satırında "Ekle": IP 192.168.1.64, port 8000, admin ve az önceki şifre > Kaydet ve bağlan.', 'dev', '#dScan, [data-sadpadd="arka"]'],
+      ['İzleme\'de bir pencerede "Kanal" > Arka Kapı.', 'live', 'button[data-pick]'],
+    ],
+    lobiLock: [
+      ['Hata 153 = kullanıcı kilitli. Şifre denemeye devam etmek işe yaramaz.', 'live', '.win[data-win="2"]'],
+      ['Seçenek 1: "Bekle" ile kilidin açılmasını bekle (yaklaşık 25 dk kaldı).', 'live', '#bWait'],
+      ['Seçenek 2 (daha kısa): Araçlar & Saha > Teknisyen: Lobi Kamera > "Kapatıp aç" (15 dk). Kilit hemen kalkar.', 'tools', '#tR, #tCyc'],
+    ],
+    addMerkez: [
+      ['Admin Paneli > Cihaz Yönetimi > "Tara": ağdaki cihazlar listelenir.', 'dev', '#dScan'],
+      ['NVR · 8 kanal (192.168.1.10) satırında "Ekle".', 'dev', '[data-sadpadd="merkez"]'],
+      ['Kullanıcı admin, şifre Merkez2024! (Araçlar & Saha > Şifre Kasası) > Kaydet ve bağlan.', 'dev', '[data-sadpadd="merkez"]'],
+    ],
+    addLobi: [
+      ['Taramada IP Kamera · Dome (192.168.1.30) satırında "Ekle".', 'dev', '#dScan, [data-sadpadd="lobi"]'],
+      ['Kullanıcı admin, şifre Lobi.4MP9 > Kaydet ve bağlan.', 'dev', '[data-sadpadd="lobi"]'],
+    ],
+    kasa91: [
+      ['HCNetSDK.dll[91] = alt akış yok. Kasa penceresinde "Ana"ya bas.', 'live', '.win[data-key="merkez:kasa"] button[data-stream$="|main"]'],
+      ['İsteğe bağlı kalıcı çözüm: Admin > Uzaktan Yapılandırma > Merkez NVR > Video/Ses > Kasa Odası alt akış "Açık" > Kaydet.', 'rc', '#rcIn, [data-sec="video"]'],
+    ],
+    addSube: [
+      ['Lite\'ta Hik-Connect ile ekleme yok. Önce yolu aç: Araçlar & Saha > IP 203.0.113.10, Port 8000 > Port testi: KAPALI.', 'tools', '#tIp, #tPt'],
+      ['Şube modemi: Dış port 8000, İç IP 192.168.2.64, İç port 8000 > Kural ekle.', 'tools', '#fE, #fAdd'],
+      ['Admin Paneli > Cihaz Yönetimi > Ekle: Ad Şube NVR, IP 203.0.113.10, port 8000, admin / Sube#2210 > Kaydet ve bağlan.', 'dev', '#dAdd'],
+    ],
+  };
+
+  // ---------- Bilgi kartları (Saha Kılavuzu) ----------
+  const CARDS = {
+    k91: ['HCNetSDK.dll[91] · Alt akış yok', 'Kanal istenen işlemi desteklemiyor; çoğunlukla alt akış (sub-stream) alınamadığında görülür. Hızlı çözüm: pencerede akışı Ana Akış yap. Kalıcı çözüm: Admin > Uzaktan Yapılandırma > Video/Ses\'te alt akışı etkinleştir.'],
+    kAudio: ['Playctrl.dll[2] · Ses akışı hatası', 'Canlı izlemede ses açık ama kanalın akış türü yalnızca "Video". Kamerada mikrofon varsa Video/Ses > akış türünü "Video ve Ses" yap; yoksa sesi kapat.'],
+    kChan: ['Tek kanal mı, bütün cihaz mı?', 'NVR\'ın öteki kanalları çalışıyorsa sorun o kameradadır: kablo, PoE ya da kameranın kendisi. NVR\'ı yeniden başlatmak bütün kanalları düşürür ve bunu çözmez. Teknisyeni doğrudan kameraya gönder.'],
+    k7: ['Hata 7 · Cihaza bağlanılamadı', 'Cihaz çevrimdışı ya da zaman aşımı. Sıra: 1) SADP / Çevrimiçi Cihazlar ile tara. Görünüyorsa güç ve kablo sağlamdır, IP ve portu listedekiyle karşılaştır. 2) Görünmüyorsa güç, kablo ve switch portuna bak. 3) Uzak cihazsa modemdeki port yönlendirmesine bak.'],
+    kDHCP: ['DHCP adresi değiştirir', 'Listede IP\'yi düzeltmek o an çalışır ama DHCP açık kaldıkça adres yine değişebilir. Kalıcı çözüm: SADP ile cihaza sabit IP ver (DHCP kapalı) ve listeyi o IP\'ye göre ayarla.'],
+    kPort: ['8000, 80 ve 554', '8000: cihazın sunucu (SDK) portu, HikCentral Professional cihazı bununla ekler. 80: web arayüzü. 554: RTSP görüntü akışı. Cihazı 80 portuyla eklemek hata 7 verir.'],
+    k1: ['Hata 1 · Kullanıcı adı veya şifre hatalı', 'Tahmin etme. Güncel şifreyi kayıtlı kaynaktan al, Admin Paneli > Cihaz Yönetimi > Düzenle ile gir. Hatalı şifreyle sürekli "Yenile" demek de deneme sayılır ve cihazı kilitleyebilir.'],
+    k153: ['Hata 153 · Kullanıcı kilitli', 'Çok fazla hatalı girişten sonra cihaz kendini kilitler. Yaklaşık 30 dakikada kendiliğinden açılır. Cihazı kapatıp açmak kilidi hemen kaldırır. Başka bir IP\'den yönetici olarak Sistem > Giriş Güvenliği\'nden kilitli IP de açılabilir.'],
+    k2: ['HCNetSDK.dll[2] · Yetersiz izin', 'Cihaz, uzaktan canlı izleme yetkisi olmayan bir hesapla eklenmiş. Admin ile Admin > Uzaktan Yapılandırma > Kullanıcı Yönetimi > kullanıcıyı düzenle > "Uzaktan canlı izleme" iznini ver ya da cihazı admin hesabıyla yeniden ekle.'],
+    k55: ['Hata 55 · IP eşleşmiyor (56 · MAC eşleşmiyor)', 'Kullanıcı hesabı belirli bir IP\'ye bağlanmış. Admin ile kullanıcıyı düzenleyip IP\'yi 0.0.0.0 yap. Hata 56\'da MAC adresini 00:00:00:00:00:00 yap.'],
+    kSched: ['Kayıt yoksa önce Kayıt Planı', 'Plan kapalıysa NVR canlı görüntüyü gösterir ama kaydetmez. Kaybolan saatler geri gelmez; kayıt planı açıldığı andan itibaren başlar. Oynatmada kaydın bittiği saat, sorunun ne zaman başladığını söyler.'],
+    kTime: ['Saat yanlışsa kayıt yanlış tarihte', 'Elektrik kesintisinden sonra cihaz saati eski bir tarihe (ör. 2019) dönebilir. Kayıtlar o tarihe yazılır ve "bugün" aramasında çıkmaz. Zaman ayarından PC ile senkronize et ya da NTP\'yi aç.'],
+    kHDD: ['Disk başlatmak her şeyi siler', 'Yeni takılan disk "Başlatılmamış" görünür ve başlatılana kadar kayıt yapılmaz. Başlatma diski sıfırlar. Doğru cihazı ve doğru diski seçtiğinden emin ol. Durumu "Normal" olan diski asla başlatma.'],
+    kFwd: ['Uzak şube · port yönlendirme', 'Modem değişince port yönlendirmeleri silinir. Dış IP\'ye ping cevap veriyorsa modem ayaktadır. Port testinde 8000 kapalıysa modemde 8000 → NVR\'ın yerel IP\'si:8000 kuralını ekle. Görüntü ve web için 554 ve 80 de genellikle yönlendirilir.'],
+    k5: ['HCNetSDK.dll[5] · Bağlantı sınırı', 'Cihaz azami uzaktan bağlantı sayısına ulaştı. Çevrimiçi Kullanıcılar\'dan kullanılmayan bağlantıları kes. Yeniden başlatmak da çözer ama bütün kanalları birkaç dakika düşürür.'],
+    kLite: ['iVMS-4200 Lite ne yapmaz?', 'Lite, HikCentral Professional\'ün sadeleştirilmiş sürümüdür: canlı izleme, uzaktan oynatma ve NVR/DVR/IP kamera yönetimi vardır. Hikvision\'ın karşılaştırmasına göre Hik-Connect (P2P bulut) ile ekleme, video duvarı, E-harita ve interkom yoktur. Cihazı IP ile, uzak cihazı dış IP veya alan adı + port yönlendirme ile eklersin.'],
+    kAct: ['Yeni cihaz · etkinleştirme', 'Yeni Hikvision cihazları "Etkin değil" gelir ve etkinleştirilmeden eklenemez. SADP / Çevrimiçi Cihazlar\'dan güçlü bir şifreyle (8-16 karakter, en az iki tür karakter) etkinleştir. Varsayılan IP genellikle 192.168.1.64\'tür; ağına uymuyorsa değiştir, sonra 8000 portuyla ekle.'],
+  };
+
+  // ---------- Durum ----------
+  function newShift(idx) {
+    const W = baseWorld();
+    const sh = SHIFTS[idx];
+    const S = Object.assign(W, {
+      shift: idx, clock: 0, blind: 0, rebootLoss: 0, penalty: 0, penalties: [],
+      lock: {}, attempts: {}, reboot: {}, log: [], incidents: sh.incidents.map((d) => ({ id: d.id, state: 'pending', at: d.at })),
+      hintsUsed: 0, rc: null, done: false, newTickets: [],
+    });
+    sh.setup(S);
+    appear(S);
+    return S;
+  }
+  const defOf = (S, id) => SHIFTS[S.shift].incidents.find((d) => d.id === id);
+  function log(S, kind, text) { S.log.push({ t: S.clock, kind, text }); }
+
+  function appear(S) {
+    for (const inc of S.incidents) {
+      if (inc.state !== 'pending' || inc.at > S.clock) continue;
+      const d = defOf(S, inc.id);
+      const r = d.onAppear ? d.onAppear(S) : true;
+      if (r === false) { inc.state = 'skipped'; continue; }
+      inc.state = 'open'; inc.openedAt = S.clock; S.newTickets.push(inc.id);
+      log(S, 'ticket', 'Yeni bildirim: ' + d.title);
+    }
+  }
+
+  function checkAll(S) {
+    for (const inc of S.incidents) {
+      if (inc.state !== 'open') continue;
+      if (defOf(S, inc.id).check(S)) { inc.state = 'solved'; inc.solvedAt = S.clock; log(S, 'ok', 'Çözüldü: ' + defOf(S, inc.id).title); }
+    }
+    if (!S.done && S.incidents.every((i) => i.state === 'solved' || i.state === 'skipped')) { S.done = true; log(S, 'ok', 'Bütün bildirimler kapandı. Nöbet tamam.'); }
+  }
+
+  // Zamanı ilerlet: her dakika açık arızaların ağırlığı kadar kör nokta puanı.
+  function advance(S, mins) {
+    for (let i = 0; i < mins; i++) {
+      S.clock++;
+      for (const inc of S.incidents) if (inc.state === 'open') S.blind += defOf(S, inc.id).weight;
+      for (const [id, until] of Object.entries(S.reboot)) {
+        if (until >= S.clock) S.rebootLoss += S.reals[id].channels.length;
+      }
+      for (const [id, until] of Object.entries(S.lock)) if (until && until <= S.clock) { S.lock[id] = 0; log(S, 'info', S.reals[id].name + ': kilit süresi doldu.'); }
+      appear(S);
+      checkAll(S);
+    }
+  }
+
+  // Bir eylem: önce süre geçer, sonra etki olur, sonra çözümler kontrol edilir.
+  function act(S, mins, fn) {
+    if (S.done) return { err: 'Nöbet bitti.' };
+    advance(S, mins);
+    const res = fn ? fn() : undefined;
+    checkAll(S);
+    // Bütün açık işler çözüldüyse ve bekleyen bildirim varsa, sıradakine kadar sar.
+    if (!S.done && !S.incidents.some((i) => i.state === 'open')) {
+      const next = S.incidents.filter((i) => i.state === 'pending').map((i) => i.at).sort((a, b) => a - b)[0];
+      if (next !== undefined && next > S.clock) { log(S, 'info', 'Sakin dakikalar... ' + fmt(START + next) + '\'e kadar beklendi.'); advance(S, next - S.clock); }
+    }
+    return res;
+  }
+
+  const fmt = (m) => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+  const score = (S) => S.blind + S.rebootLoss + S.penalty;
+
+  // ---------- Ağ ve oturum ----------
+  const isUp = (S, r) => r.power && !(S.reboot[r.id] >= S.clock);
+  function realAt(S, site, ip) { return Object.values(S.reals).find((r) => r.site === site && r.ip === ip && isUp(S, r)); }
+
+  function resolve(S, entry) {
+    if (entry.ip === SUBE_PUBLIC) {
+      const f = S.router.forwards.find((x) => x.ext === Number(entry.port));
+      if (!f) return { err: 7 };
+      const r = realAt(S, 'sube', f.ip);
+      if (!r || Number(f.port) !== r.port) return { err: 7 };
+      return { real: r };
+    }
+    const r = realAt(S, 'lan', entry.ip);
+    if (!r || Number(entry.port) !== r.port) return { err: 7 };
+    if (!r.active) return { err: 'inactive', real: r };
+    return { real: r };
+  }
+
+  function auth(S, r, user, pass, count) {
+    if (S.lock[r.id] > S.clock) return { err: 153 };
+    const u = r.users[user];
+    if (!u || u.pass !== pass) {
+      if (count) {
+        S.attempts[r.id] = (S.attempts[r.id] || 0) + 1;
+        if (S.attempts[r.id] >= LOCK_AFTER) {
+          S.attempts[r.id] = 0; S.lock[r.id] = S.clock + LOCK_MIN;
+          log(S, 'bad', r.name + ': çok fazla hatalı giriş. Kullanıcı ' + LOCK_MIN + ' dakika kilitlendi (153).');
+        }
+      }
+      return { err: 1 };
+    }
+    if (count) S.attempts[r.id] = 0;
+    if (u.bind && u.bind !== '0.0.0.0' && u.bind !== PC_IP) return { err: 55 };
+    return { ok: true, u };
+  }
+
+  function connect(S, entry, count) {
+    const f = resolve(S, entry);
+    if (f.err) return f;
+    const a = auth(S, f.real, entry.user, entry.pass, count);
+    if (a.err) return Object.assign({ real: f.real }, a);
+    entry.link = f.real.id;
+    return { ok: true, real: f.real, u: a.u };
+  }
+
+  function evalWin(S, w, count) {
+    if (!w) return null;
+    const entry = S.entries.find((e) => e.id === w.entry);
+    if (!entry) return { err: 'closed' };
+    const c = connect(S, entry, count);
+    if (!c.ok) return { err: c.err, entry };
+    const chn = c.real.channels.find((x) => x.id === w.ch);
+    if (!chn) return { err: 'nochan', entry };
+    const key = c.real.id + ':' + chn.id;
+    if (!chn.online) return { err: 'choff', entry, key };
+    if (!c.u.live) return { err: 'sdk2', entry, key };
+    if (c.real.sessions.length >= c.real.maxConn) return { err: 'sdk5', entry, key };
+    if (w.stream === 'sub' && !chn.sub) return { err: 'sdk91', entry, key };
+    if (w.audio && chn.vtype !== 'va') return { err: 'play2', entry, key };
+    return { ok: true, entry, key, real: c.real, chn, user: entry.user };
+  }
+  function liveOk(S, key) { return S.windows.some((w) => { const r = evalWin(S, w, false); return r && r.ok && r.key === key; }); }
+  function liveUser(S, key) { for (const w of S.windows) { const r = evalWin(S, w, false); if (r && r.ok && r.key === key) return r.user; } return null; }
+  function realReachable(S, id) { return S.entries.some((e) => { const c = connect(S, e, false); return c.ok && c.real.id === id; }); }
+
+  const ERR = {
+    1: ['Hata 1', 'Kullanıcı adı veya şifre hatalı.'],
+    7: ['Hata 7', 'Cihaza bağlanılamadı. Cihaz çevrimdışı veya bağlantı zaman aşımına uğradı.'],
+    153: ['Hata 153', 'Kullanıcı kilitli.'],
+    55: ['Hata 55', 'IP adresi eşleşmiyor.'],
+    inactive: ['Etkin değil', 'Cihaz etkinleştirilmemiş. Önce etkinleştirin.'],
+    closed: ['', 'Cihaz listeden silinmiş.'],
+    nochan: ['', 'Kanal bulunamadı.'],
+    choff: ['Kanal çevrimdışı', 'NVR bu IP kameraya ulaşamıyor.'],
+    sdk2: ['HCNetSDK.dll[2]', 'Canlı izleme başarısız.'],
+    sdk5: ['HCNetSDK.dll[5]', 'Canlı izleme başarısız.'],
+    sdk91: ['HCNetSDK.dll[91]', 'Canlı izleme başarısız.'],
+    play2: ['Playctrl.dll[2]', 'Ses çözümlenemedi.'],
+  };
+
+  // ---------- Eylemler ----------
+  const A = {
+    openLive(S, slot, entryId, chId) {
+      return act(S, 1, () => {
+        const prev = S.windows[slot];
+        S.windows[slot] = { entry: entryId, ch: chId, stream: prev ? prev.stream : 'sub', audio: false };
+        const r = evalWin(S, S.windows[slot], true);
+        if (r && !r.ok) log(S, 'bad', 'Canlı izleme: ' + (ERR[r.err] || ['', ''])[0] + ' ' + (ERR[r.err] || ['', ''])[1]);
+        return r;
+      });
+    },
+    closeLive(S, slot) { S.windows[slot] = null; checkAll(S); },
+    setStream(S, slot, stream) {
+      return act(S, 0, () => { const w = S.windows[slot]; if (w) { w.stream = stream; return evalWin(S, w, true); } });
+    },
+    toggleAudio(S, slot) {
+      return act(S, 0, () => { const w = S.windows[slot]; if (w) { w.audio = !w.audio; return evalWin(S, w, false); } });
+    },
+    refresh(S) {
+      return act(S, 1, () => {
+        const out = S.entries.map((e) => ({ id: e.id, r: connect(S, e, true) }));
+        log(S, 'info', 'Cihaz listesi yenilendi.');
+        return out;
+      });
+    },
+    saveEntry(S, id, data) {
+      return act(S, 1, () => {
+        let e = S.entries.find((x) => x.id === id);
+        if (!e) { e = { id: 'e_' + Math.random().toString(36).slice(2, 8) }; S.entries.push(e); }
+        Object.assign(e, { name: data.name || 'Yeni cihaz', ip: String(data.ip).trim(), port: Number(data.port), user: String(data.user).trim(), pass: String(data.pass) });
+        const r = connect(S, e, true);
+        log(S, r.ok ? 'ok' : 'bad', e.name + ': ' + (r.ok ? 'bağlandı, çevrimiçi.' : (ERR[r.err][0] + ' — ' + ERR[r.err][1])));
+        return Object.assign({ entryId: e.id }, r);
+      });
+    },
+    deleteEntry(S, id) {
+      return act(S, 0, () => {
+        S.entries = S.entries.filter((e) => e.id !== id);
+        S.windows = S.windows.map((w) => (w && w.entry === id ? null : w));
+        if (S.rc && S.rc.entry === id) S.rc = null;
+      });
+    },
+    scan(S) {
+      return act(S, 1, () => {
+        log(S, 'info', 'Çevrimiçi cihazlar tarandı (yerel ağ).');
+        return Object.values(S.reals).filter((r) => r.site === 'lan' && isUp(S, r));
+      });
+    },
+    sadpModify(S, realId, ip, dhcp, pass) {
+      return act(S, 2, () => {
+        const r = S.reals[realId];
+        if (!r.active) return { err: 'Önce cihazı etkinleştirin.' };
+        if (!r.users.admin || r.users.admin.pass !== pass) {
+          const a = auth(S, r, 'admin', pass, true);
+          log(S, 'bad', r.name + ': ' + (a.err === 153 ? 'kullanıcı kilitli (153).' : 'yönetici şifresi hatalı (Hata 1).')); return { err: a.err === 153 ? 'Kullanıcı kilitli (153).' : 'Yönetici şifresi hatalı.' };
+        }
+        if (dhcp) { r.dhcp = true; log(S, 'info', r.name + ': DHCP açıldı.'); return { ok: true }; }
+        if (!/^192\.168\.1\.(\d{1,3})$/.test(ip) || Number(ip.split('.')[3]) < 1 || Number(ip.split('.')[3]) > 254) return { err: 'Bu ağ için geçerli bir adres girin (192.168.1.1–254).' };
+        if (ip === PC_IP) return { err: 'Bu adres bu bilgisayarın adresi (IP çakışması).' };
+        const clash = Object.values(S.reals).find((x) => x !== r && x.site === 'lan' && x.ip === ip && x.power);
+        if (clash) return { err: 'IP çakışması: ' + ip + ' adresini başka bir cihaz kullanıyor.' };
+        r.ip = ip; r.dhcp = false;
+        log(S, 'ok', r.name + ': sabit IP ' + ip + ' verildi (DHCP kapalı).');
+        return { ok: true };
+      });
+    },
+    activate(S, realId, pass) {
+      return act(S, 1, () => {
+        const r = S.reals[realId];
+        if (r.active) return { err: 'Cihaz zaten etkin.' };
+        const types = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter((re) => re.test(pass)).length;
+        if (pass.length < 8 || pass.length > 16 || types < 2) { log(S, 'bad', 'Etkinleştirme: şifre zayıf.'); } if (pass.length < 8 || pass.length > 16 || types < 2) return { err: 'Şifre zayıf: 8-16 karakter ve en az iki tür (küçük harf, büyük harf, rakam, simge) gerekir.' };
+        r.active = true; r.users.admin = { pass, live: true, admin: true, bind: '0.0.0.0' };
+        log(S, 'ok', r.name + ': etkinleştirildi. Şifreyi not et: ' + pass);
+        S.vault.push({ date: 'şimdi', title: r.name + ' — admin', body: 'Kullanıcı: admin · Şifre: ' + pass });
+        return { ok: true };
+      });
+    },
+    rcLogin(S, entryId, user, pass) {
+      return act(S, 1, () => {
+        const e = S.entries.find((x) => x.id === entryId);
+        const f = resolve(S, e);
+        if (f.err) { S.rc = null; log(S, 'bad', 'Uzaktan yapılandırma girişi: ' + ERR[f.err][0] + ' — ' + ERR[f.err][1]); return { err: ERR[f.err][0] + ' — ' + ERR[f.err][1] }; }
+        const a = auth(S, f.real, user, pass, true);
+        if (a.err) { S.rc = null; log(S, 'bad', 'Uzaktan yapılandırma girişi: ' + ERR[a.err][0] + ' — ' + ERR[a.err][1]); return { err: ERR[a.err][0] + ' — ' + ERR[a.err][1] }; }
+        S.rc = { entry: entryId, real: f.real.id, user };
+        return { ok: true };
+      });
+    },
+    rcCan(S) {
+      if (!S.rc) return { err: 'Oturum yok.' };
+      const r = S.reals[S.rc.real];
+      if (!isUp(S, r)) return { err: 'Cihaz şu an yanıt vermiyor.' };
+      const u = r.users[S.rc.user];
+      if (!u) return { err: 'Oturum geçersiz.' };
+      if (!u.admin) return { err: 'Yetkisiz işlem: bu bölüm yönetici (admin) hesabı ister.' };
+      return { ok: true, r };
+    },
+    rcSet(S, fn, mins) {
+      return act(S, mins === undefined ? 2 : mins, () => {
+        const c = A.rcCan(S); if (c.err) return c;
+        return fn(c.r) || { ok: true };
+      });
+    },
+    reboot(S, realId, why) {
+      const r = S.reals[realId];
+      S.reboot[realId] = S.clock + REBOOT_MIN; r.sessions = []; S.lock[realId] = 0; S.attempts[realId] = 0;
+      if (S.rc && S.rc.real === realId) S.rc = null;
+      log(S, 'warn', r.name + ' yeniden başlıyor (' + REBOOT_MIN + ' dk, ' + r.channels.length + ' kanal kesik). ' + (why || ''));
+    },
+    initHdd(S, hddId) {
+      return A.rcSet(S, (r) => {
+        const h = r.hdds.find((x) => x.id === hddId);
+        if (h.status === 'normal') {
+          S.penalty += ERASE_PENALTY;
+          S.penalties.push({ text: r.name + ' diski silindi: bütün kayıtlar kayboldu', pts: ERASE_PENALTY });
+          for (const c of r.channels) c.rec = [];
+          log(S, 'bad', r.name + ': sağlam disk başlatıldı. Bütün kayıtlar silindi! (+' + ERASE_PENALTY + ' ceza)');
+        } else log(S, 'ok', r.name + ': disk ' + hddId + ' başlatıldı, kayda hazır.');
+        h.status = 'normal'; h.free = '%100';
+        return { ok: true };
+      }, 3);
+    },
+    tech(S, realId, chId, mode) {
+      return act(S, TECH_MIN, () => {
+        const r = S.reals[realId];
+        const notes = [];
+        if (!r.power) { r.power = true; notes.push('cihazın adaptörü prizden çıkmıştı, taktım'); }
+        if (chId) {
+          const c = r.channels.find((x) => x.id === chId);
+          if (!c.online) { c.online = true; notes.push(c.name + ' kamerasının kablosu kopmuştu, yeniledim'); }
+          else notes.push(c.name + ' kamerasının kablosu ve gücü sağlam');
+        } else if (!notes.length) notes.push('güç ve kablo sağlam, ışıklar normal');
+        if (mode === 'cycle') { A.reboot(S, realId, 'Teknisyen güç döngüsü yaptı.'); notes.push('cihazı kapatıp açtım'); }
+        const who = r.site === 'sube' ? 'Şube personeli' : 'Teknisyen';
+        log(S, 'info', who + ' (' + r.name + '): ' + notes.join('; ') + '.');
+        return { text: notes.join('; ') };
+      });
+    },
+    ping(S, ip) {
+      return act(S, 1, () => {
+        ip = String(ip).trim();
+        let ok = false;
+        if (ip === SUBE_PUBLIC || ip === PC_IP) ok = true;
+        else if (/^192\.168\.1\./.test(ip)) ok = !!realAt(S, 'lan', ip);
+        log(S, 'info', 'ping ' + ip + ': ' + (ok ? 'yanıt geldi (süre<5ms)' : 'İstek zaman aşımına uğradı.'));
+        return { ok };
+      });
+    },
+    portTest(S, ip, port) {
+      return act(S, 1, () => {
+        ip = String(ip).trim(); port = Number(port);
+        let open = false;
+        if (ip === SUBE_PUBLIC) {
+          const f = S.router.forwards.find((x) => x.ext === port);
+          const r = f && realAt(S, 'sube', f.ip);
+          open = !!(r && [80, 554, 8000].includes(Number(f.port)));
+        } else {
+          const r = realAt(S, 'lan', ip);
+          open = !!(r && [80, 554, 8000].includes(port));
+        }
+        log(S, 'info', 'Port testi ' + ip + ':' + port + ' → ' + (open ? 'AÇIK' : 'KAPALI'));
+        return { open };
+      });
+    },
+    addForward(S, ext, ip, port) {
+      return act(S, 2, () => {
+        ext = Number(ext); port = Number(port); ip = String(ip).trim();
+        if (!ext || !port || !/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return { err: 'Bütün alanları doldurun.' };
+        S.router.forwards = S.router.forwards.filter((f) => f.ext !== ext);
+        S.router.forwards.push({ ext, ip, port, note: '' });
+        log(S, 'info', 'Şube modemi: ' + ext + ' → ' + ip + ':' + port + ' kuralı eklendi.');
+        return { ok: true };
+      });
+    },
+    delForward(S, ext) { return act(S, 1, () => { S.router.forwards = S.router.forwards.filter((f) => f.ext !== ext); }); },
+    wait(S, m) { return act(S, m, () => log(S, 'info', m + ' dakika beklendi.')); },
+    hint(S, id) {
+      return act(S, HINT_MIN, () => { S.hintsUsed++; const inc = S.incidents.find((i) => i.id === id); inc.hinted = true; return defOf(S, id).hint; });
+    },
+    playback(S, entryId, chId, day) {
+      return act(S, 1, () => {
+        const e = S.entries.find((x) => x.id === entryId);
+        const c = connect(S, e, true);
+        if (!c.ok) { log(S, 'bad', 'Oynatma: ' + ERR[c.err][0] + ' — ' + ERR[c.err][1]); return { err: ERR[c.err][0] + ' — ' + ERR[c.err][1] }; }
+        const r = c.real; const chn = r.channels.find((x) => x.id === chId);
+        if (!chn) return { err: 'Kanal bulunamadı.' };
+        if (!r.hdds.length) return { err: 'Bu cihazda kayıt diski yok.' };
+        const segs = chn.rec.filter((s) => s.day === day).map((s) => ({ from: s.from, to: s.to }));
+        // Şu an kayıt sürüyor mu? Cihazın kendi tarihine yazar.
+        const devToday = r.time2019 ? '2019-01-01' : dayStr(0);
+        const recNow = chn.sched && chn.online && r.hdds.every((h) => h.status === 'normal') && isUp(S, r);
+        if (recNow && day === devToday) {
+          const nowDev = r.time2019 ? START - 185 + S.clock : START + S.clock;
+          const from = chn.recFrom !== undefined ? chn.recFrom : (r.time2019 ? START - 185 : START);
+          segs.push({ from: Math.min(from, nowDev), to: nowDev });
+        }
+        return { ok: true, segs, devToday };
+      });
+    },
+  };
+
+  root.GAME = { STEPS, SHIFTS, CARDS, ERR, A, newShift, evalWin, connect, liveOk, realReachable, score, fmt, START, PC_IP, SUBE_PUBLIC, dayStr, defOf, isUp, TECH_MIN, REBOOT_MIN, LOCK_MIN, HINT_MIN, clone };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>// Kontrol Odası — arayüz. HikCentral Professional istemcisini taklit eden özgün bir görünüm.
+(function () {
+  'use strict';
+  const G = window.GAME, A = G.A;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const app = document.getElementById('app');
+  const C = Object.assign({ key: 'ivms-ariza-nobeti-v1', brand: 'HikCentral Professional · Arıza Nöbeti', sub: 'Kontrol odası eğitim simülasyonu', lead: '', product: 'HikCentral Professional', addNote: '' }, window.GAME_CONF || {});
+  const KEY = C.key;
+  let P = load();
+  let S = null;
+  let UI = null;
+  let seenTickets = 0;
+
+  function load() { let p; try { p = JSON.parse(localStorage.getItem(KEY)); } catch (e) { p = null; } p = p || { stars: {}, best: {}, cards: [] }; if (p.tutor === undefined) p.tutor = true; p.done = p.done || {}; return p; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* özel mod */ } }
+  const starsHtml = (n) => '<span class="stars" aria-label="' + n + ' yıldız">' + '★'.repeat(n) + '<span class="e">' + '★'.repeat(3 - n) + '</span></span>';
+  const starsFor = (sc, par) => (sc <= par ? 3 : sc <= Math.round(par * 1.8) ? 2 : 1);
+  const cost = (m) => '<span class="cost">' + m + ' dk</span>';
+  const errText = (code) => (G.ERR[code] ? (G.ERR[code][0] ? G.ERR[code][0] + ' — ' : '') + G.ERR[code][1] : String(code));
+
+  // ================= Başlangıç =================
+  function startScreen() {
+    S = null; stopAnim(); { const c = document.getElementById('coach'); if (c) c.remove(); document.body.classList.remove('has-coach'); }
+    const unlocked = (i) => i === 0 || P.stars[G.SHIFTS[i - 1].id] || P.done[G.SHIFTS[i - 1].id];
+    app.innerHTML = `
+    <div class="start"><div class="startbox">
+      <div class="brand" style="margin-bottom:18px"><span class="mark"></span><div>${esc(C.brand)}<small>${esc(C.sub)}</small></div></div>
+      <h1>Ekran karardı. Sistemi sen ayağa kaldır.</h1>
+      <p class="lead">Gece vardiyasındasın. Kameralar hata veriyor, bildirimler geliyor. ${esc(C.product)}'e benzeyen bu istemcide hata kodunu oku, doğru yerde ara, doğru ayarı düzelt. Her eylem dakika harcar. Kör kalan her kamera dakikası puanına yazılır: düşük puan iyidir.</p>
+      <div class="modebox"><div><b>Öğretici mod ${P.tutor ? 'açık' : 'kapalı'}</b><span>${P.tutor ? 'Her arızada rehber, hatanın ne demek olduğunu ve çözümü adım adım anlatır. İlk kez oynayanlar için.' : 'Sınav modu: rehber yok, ipucu 5 dakikaya mal olur, yıldız kazanırsın.'}</span></div><button id="modeT">${P.tutor ? 'Sınav moduna geç' : 'Öğretici modu aç'}</button></div>
+      <div class="shifts">
+        ${G.SHIFTS.map((s, i) => `<button class="shiftbtn" data-shift="${i}" ${unlocked(i) ? '' : 'disabled'}>
+          <span class="n">Nöbet ${i + 1}</span><b>${esc(s.name)}</b>
+          ${!P.stars[s.id] && P.done[s.id] ? '<span class="ok" style="font-size:12.5px">Öğretici modda bitti ✓</span>' : ''}${P.stars[s.id] ? starsHtml(P.stars[s.id]) + '<span class="dim" style="font-size:12px">En iyi: ' + P.best[s.id] + ' puan</span>' : unlocked(i) ? '<span class="dim" style="font-size:12px">Hedef ≤ ' + s.par + ' puan</span>' : '<span class="dim" style="font-size:12px">Önceki nöbeti bitir</span>'}
+        </button>`).join('')}
+      </div>
+      <div class="rules">
+        <div><b>Zaman gerçek bir kaynak</b>Tarama 1 dk, ayar kaydetmek 2 dk, teknisyen 15 dk, ipucu 5 dk. Butonların üstünde yazar.</div>
+        <div><b>Yanlış hamle bedel öder</b>Rastgele şifre denemek cihazı kilitler. Sağlam diski başlatmak kayıtları siler. Gereksiz yeniden başlatma bütün kanalları düşürür.</div>
+        <div><b>Saha Kılavuzu dolar</b>Çözdüğün her arıza, gerçek sahada işine yarayacak bir kartı açar. Kartlar Hikvision'ın belgelerine dayanır.</div>
+      </div>
+      <div class="row" style="margin-top:18px"><button id="openGuide">Saha Kılavuzu (${P.cards.length}/${Object.keys(G.CARDS).length})</button></div>
+      <p class="dim" style="font-size:12px;margin-top:18px">Bu bir eğitim simülasyonudur. Arayüz ${esc(C.product)} istemcisinden esinlenir, Hikvision'ın resmi bir ürünü değildir. Telefonda da oynanır. Cihazlar, kişiler ve şifreler kurgusaldır.</p>
+    </div></div>`;
+    app.querySelectorAll('[data-shift]').forEach((b) => (b.onclick = () => beginShift(Number(b.dataset.shift))));
+    $('#openGuide').onclick = guideModal;
+    $('#modeT').onclick = () => { P.tutor = !P.tutor; save(); startScreen(); };
+  }
+
+  function beginShift(i) {
+    S = G.newShift(i);
+    UI = { tab: 'live', sel: 0, scan: null, rcSec: 'channels', rcEntry: (S.entries[0] || {}).id, rcMsg: null, devMsg: null, pb: { entry: (S.entries[0] || {}).id, ch: null, day: G.dayStr(0), res: null }, tools: {}, hints: {} };
+    seenTickets = 0; coachReset();
+    const sh = G.SHIFTS[i];
+    modal(`<h2>Nöbet ${i + 1}: ${esc(sh.name)}</h2><p>${esc(sh.intro)}</p>
+      <p class="dim" style="font-size:13px">Saat 22:00. Hedef: ≤ ${sh.par} kör nokta puanı. Bildirimler sol panelde, canlı görüntü ortada, olay günlüğü altta.</p>
+      ${P.tutor ? '<p class="msg info" style="font-size:13px">Öğretici mod açık: Rehber kutusu her arızayı adım adım anlatacak. Okuyup "Geç"e bas.</p>' : ''}
+      <div class="actions">${P.tutor ? '<button id="tourB">Önce programı tanı</button>' : ''}<button class="primary" data-close>Nöbete başla</button></div>`, (m) => { if ($('#tourB', m)) $('#tourB', m).onclick = () => tour(0); });
+    render();
+  }
+
+  // ================= Kabuk =================
+  function render() {
+    if (!S) return;
+    const keepScroll = $('.view') ? $('.view').scrollTop : 0;
+    const sh = G.SHIFTS[S.shift];
+    app.innerHTML = `
+    <header class="top">
+      <div class="brand"><span class="mark"></span><div>${esc(C.brand)}<small>Nöbet ${S.shift + 1}: ${esc(sh.name)}</small></div></div>
+      <div class="grow"></div>
+      <div class="stat"><b>${G.fmt(G.START + S.clock)}</b><span>saat</span></div>
+      <div class="stat"><b class="${G.score(S) > sh.par ? 'warn' : ''}">${G.score(S)}</b><span>kör nokta puanı · hedef ≤ ${sh.par}</span></div>
+      <div class="topbtns"><button id="bWait" title="Zamanı ilerlet (ör. kilidin açılmasını beklemek için)">Bekle${cost(5)}</button>
+      <button id="bGuide">Kılavuz</button>
+      <button id="bMenu" class="ghost">Nöbetler</button></div>
+    </header>
+    <div class="main" data-view="${UI.tab}">
+      <aside class="side">
+        <section><h4>Bildirimler</h4>${ticketsHtml()}</section>
+        <section style="border-top:1px solid var(--line)"><h4>Kaynaklar</h4>${treeHtml()}<p class="dim" style="font-size:12px;margin:8px 0 0">Bir kanala dokun: seçili canlı pencerede açılır.</p></section>
+      </aside>
+      <div class="center">
+        <nav class="tabs" role="tablist">
+          ${[['side', 'Bildirimler' + (openCount() ? ' (' + openCount() + ')' : '')], ['live', 'İzleme'], ['pb', 'Oynatma'], ['dev', 'Admin · Cihazlar'], ['rc', 'Admin · Yapılandırma'], ['tools', 'Araçlar & Saha']].map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${UI.tab === k}">${l}</button>`).join('')}
+        </nav>
+        <div class="view">${viewHtml()}</div>
+      </div>
+    </div>
+    <div class="logbar" aria-live="polite">${S.log.slice(-40).map((l) => `<div class="lg-${l.kind}"><span class="t">${G.fmt(G.START + l.t)}</span>${esc(l.text)}</div>`).join('')}</div>`;
+    $('.logbar').scrollTop = 1e6;
+    $('.view').scrollTop = keepScroll;
+    bindShell();
+    bindView();
+    startAnim();
+    // Yeni bildirim bildirimi
+    if (S.newTickets.length > seenTickets) {
+      const fresh = S.newTickets.slice(seenTickets); seenTickets = S.newTickets.length;
+      if (S.clock > 0) toast('Yeni bildirim: ' + fresh.map((id) => G.defOf(S, id).title).join(', '));
+    }
+    coachAfterRender();
+    if (S.done && !S.endShown) { S.endShown = true; setTimeout(endModal, 500); }
+  }
+
+  const openCount = () => S.incidents.filter((i) => i.state === 'open').length;
+  function ticketsHtml() {
+    const order = { open: 0, solved: 1, pending: 2, skipped: 3 };
+    const list = S.incidents.filter((i) => i.state !== 'skipped' && i.state !== 'pending').sort((a, b) => order[a.state] - order[b.state]);
+    const pend = S.incidents.filter((i) => i.state === 'pending').length;
+    return list.map((inc) => {
+      const d = G.defOf(S, inc.id);
+      const isNew = inc.state === 'open' && S.clock - inc.openedAt <= 1 && inc.openedAt > 0;
+      return `<div class="ticket ${inc.state}${isNew ? ' new' : ''}">
+        <div class="h"><b>${esc(d.title)}</b><span class="w">${G.fmt(G.START + inc.openedAt)}</span></div>
+        <div class="from">${esc(d.from)}</div>
+        ${inc.state === 'open' ? `<p>${esc(d.ticket)}</p><div class="row" style="justify-content:space-between"><span class="w">${d.weight} kanal kör · +${d.weight}/dk</span>${inc.hinted || P.tutor ? '' : `<button class="sm ghost" data-hint="${inc.id}">Kıdemliye sor${cost(G.HINT_MIN)}</button>`}</div>${inc.hinted ? `<div class="hintbox">${esc(d.hint)}</div>` : ''}`
+        : `<div class="w ok" style="margin-top:4px">Çözüldü · ${G.fmt(G.START + inc.solvedAt)}</div>`}
+      </div>`;
+    }).join('') + (pend ? `<div class="dim" style="font-size:12px">Gece uzun… ${pend} bildirim daha gelebilir.</div>` : '');
+  }
+
+  function entryStatus(e) {
+    const c = G.connect(S, e, false);
+    if (c.ok) return { cls: 'on', text: 'Çevrimiçi' };
+    return { cls: c.err === 153 || c.err === 1 || c.err === 55 ? 'warn' : 'off', text: errText(c.err) };
+  }
+  function entryChannels(e) {
+    const c = G.connect(S, e, false);
+    const r = c.real || (e.link && S.reals[e.link]);
+    return r ? r.channels : [];
+  }
+
+  function treeHtml() {
+    if (!S.entries.length) return '<p class="dim">Listede cihaz yok. Admin Paneli > Cihaz Yönetimi\'nden ekle.</p>';
+    return '<ul class="tree">' + S.entries.map((e) => {
+      const st = entryStatus(e);
+      return `<li><div class="dev"><span class="dot ${st.cls}" title="${esc(st.text)}"></span>${esc(e.name)}</div>
+        ${entryChannels(e).map((c) => {
+          const cs = st.cls === 'on' ? (c.online ? 'on' : 'off') : st.cls;
+          return `<button class="chan" data-open="${e.id}|${c.id}"><span class="camico"></span><span class="dot ${cs}"></span>${esc(c.name)}</button>`;
+        }).join('')}</li>`;
+    }).join('') + '</ul>';
+  }
+
+  function bindShell() {
+    app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { UI.tab = b.dataset.tab; render(); }));
+    $('#bWait').onclick = () => { A.wait(S, 5); render(); };
+    $('#bGuide').onclick = guideModal;
+    $('#bMenu').onclick = () => modal(`<h2>Nöbetten çık?</h2><p>Bu nöbetteki ilerleme kaybolur.</p><div class="actions"><button data-close>Nöbete dön</button><button class="danger" id="quit">Nöbetlere dön</button></div>`, (m) => { $('#quit', m).onclick = () => { closeModal(); startScreen(); }; });
+    app.querySelectorAll('[data-hint]').forEach((b) => (b.onclick = () => { A.hint(S, b.dataset.hint); render(); }));
+    app.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => {
+      const [eid, cid] = b.dataset.open.split('|');
+      UI.tab = 'live'; A.openLive(S, UI.sel, eid, cid); UI.sel = (UI.sel + 0) % 4; render();
+    }));
+  }
+
+  function viewHtml() {
+    switch (UI.tab) {
+      case 'side': return `<div class="sideview"><h4>Bildirimler</h4>${ticketsHtml()}<h4 style="margin-top:14px">Kaynaklar</h4>${treeHtml()}</div>`;
+      case 'live': return liveHtml();
+      case 'pb': return pbHtml();
+      case 'dev': return devHtml();
+      case 'rc': return rcHtml();
+      case 'tools': return toolsHtml();
+    }
+    return '';
+  }
+  function bindView() {
+    ({ side: () => {}, live: bindLive, pb: bindPb, dev: bindDev, rc: bindRc, tools: bindTools })[UI.tab]();
+  }
+
+  // ================= İzleme (canlı) =================
+  function liveHtml() {
+    return `<div class="livehead"><h3 style="font-size:15px">Canlı izleme · 4 pencere</h3><span class="dim" style="font-size:12.5px">Seçili pencere: ${UI.sel + 1}. Kanal açmak 1 dk sürer. Akış ve ses değiştirmek anında olur.</span></div>
+    <div class="grid4">${S.windows.map((w, i) => winHtml(w, i)).join('')}</div>`;
+  }
+  function winHtml(w, i) {
+    const sel = UI.sel === i ? ' sel' : '';
+    if (!w) return `<div class="win${sel}" data-win="${i}"><button class="empty" data-pick="${i}">Pencere ${i + 1} boş<br><span>Kanal seçmek için dokun · 1 dk</span></button></div>`;
+    const r = G.evalWin(S, w, false);
+    const e = S.entries.find((x) => x.id === w.entry);
+    const chs = e ? entryChannels(e) : [];
+    const cname = (chs.find((c) => c.id === w.ch) || {}).name || w.ch;
+    const bar = `<div class="bar"><span class="nm">${esc(e ? e.name : '?')} · ${esc(cname)}</span>
+      <button class="sm ${w.stream === 'main' ? 'on' : ''}" data-stream="${i}|main" title="Ana akış (yüksek çözünürlük)">Ana</button>
+      <button class="sm ${w.stream === 'sub' ? 'on' : ''}" data-stream="${i}|sub" title="Alt akış (düşük bant genişliği)">Alt</button>
+      <button class="sm ${w.audio ? 'on' : ''}" data-audio="${i}" title="Ses">${w.audio ? 'Ses açık' : 'Ses'}</button>
+      <button class="sm" data-pick="${i}" title="Bu pencereye kanal seç">Kanal</button>
+      <button class="sm" data-close-win="${i}" title="Pencereyi kapat" aria-label="Pencereyi kapat">✕</button></div>`;
+    if (r.ok) {
+      return `<div class="win${sel}" data-win="${i}" data-key="${esc(r.key)}"><canvas data-scene="${esc(r.real.id + ':' + r.chn.id)}" data-stream="${w.stream}" width="480" height="270"></canvas>
+        <div class="osd">${osdDate(r.real)} ${G.fmt(G.START + S.clock)}:00</div><div class="osd2">${esc(r.chn.name)}${w.audio ? ' · ♪' : ''}</div>${bar}</div>`;
+    }
+    const [code, text] = G.ERR[r.err] || ['', 'Bağlantı yok'];
+    return `<div class="win${sel}" data-win="${i}" data-key="${esc(r.key || '')}"><div class="err"><b>${esc(code || 'Görüntü yok')}</b><span>${esc(text)}</span></div>${bar}</div>`;
+  }
+  function osdDate(real) {
+    if (real.time2019) return '01-01-2019';
+    const d = G.dayStr(0).split('-'); return d[2] + '-' + d[1] + '-' + d[0];
+  }
+  function bindLive() {
+    app.querySelectorAll('[data-win]').forEach((el) => (el.onclick = (ev) => { if (ev.target.closest('button')) return; UI.sel = Number(el.dataset.win); render(); }));
+    app.querySelectorAll('[data-stream]').forEach((b) => { if (b.tagName !== 'BUTTON') return; b.onclick = () => { const [i, s] = b.dataset.stream.split('|'); UI.sel = Number(i); A.setStream(S, Number(i), s); render(); }; });
+    app.querySelectorAll('[data-audio]').forEach((b) => (b.onclick = () => { UI.sel = Number(b.dataset.audio); A.toggleAudio(S, Number(b.dataset.audio)); render(); }));
+    app.querySelectorAll('button[data-pick]').forEach((b) => (b.onclick = () => pickChannel(Number(b.dataset.pick))));
+    app.querySelectorAll('[data-close-win]').forEach((b) => (b.onclick = () => { A.closeLive(S, Number(b.dataset.closeWin)); render(); }));
+  }
+
+  function pickChannel(slot) {
+    UI.sel = slot;
+    const list = S.entries.map((e) => {
+      const st = entryStatus(e);
+      return `<div class="pickdev"><b><span class="dot ${st.cls}"></span> ${esc(e.name)}</b>${entryChannels(e).map((c) => `<button data-pk="${e.id}|${c.id}">${esc(c.name)}</button>`).join('') || '<span class="dim">Kanal bilgisi yok</span>'}</div>`;
+    }).join('');
+    modal(`<h2>Pencere ${slot + 1} için kanal seç</h2>${list || '<p class="dim">Listede cihaz yok. Önce Admin Paneli > Cihaz Yönetimi\'nden ekle.</p>'}<p class="dim" style="font-size:12.5px">Kanal açmak 1 dk sürer.</p><div class="actions"><button data-close>Vazgeç</button></div>`, (m) => {
+      m.querySelectorAll('[data-pk]').forEach((b) => (b.onclick = () => { const [eid, cid] = b.dataset.pk.split('|'); closeModal(); A.openLive(S, slot, eid, cid); render(); }));
+    });
+  }
+
+  // Basit, özgün sahne çizimleri
+  let animId = 0;
+  function stopAnim() { cancelAnimationFrame(animId); animId = 0; }
+  function startAnim() {
+    stopAnim();
+    const cs = Array.from(app.querySelectorAll('canvas[data-scene]'));
+    if (!cs.length) return;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t0 = performance.now();
+    const frame = (now) => {
+      const t = (now - t0) / 1000;
+      for (const c of cs) drawScene(c, t);
+      if (!reduce) animId = requestAnimationFrame(frame);
+    };
+    animId = requestAnimationFrame(frame);
+  }
+  function drawScene(c, t) {
+    const g = c.getContext('2d'); const W = c.width, H = c.height;
+    const scene = c.dataset.scene.split(':')[1];
+    const sub = c.dataset.stream === 'sub';
+    const pal = { giris: '#3a4a3f', otopark: '#33393f', kasa: '#4a4036', depo: '#3d3a33', lobi: '#3b4350', arka: '#2f3a33' }[scene] || '#383f48';
+    g.fillStyle = pal; g.fillRect(0, 0, W, H);
+    // zemin
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.moveTo(0, H); g.lineTo(W * .18, H * .55); g.lineTo(W * .82, H * .55); g.lineTo(W, H); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+    for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(W * .18 + (W * .64) * i / 6, H * .55); g.lineTo(W * i / 6, H); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.10)';
+    if (scene === 'giris' || scene === 'arka') { g.fillRect(W * .42, H * .18, W * .16, H * .37); g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(W * .44, H * .21, W * .12, H * .14); }
+    if (scene === 'otopark') { for (let i = 0; i < 3; i++) { g.fillStyle = ['#5a6470', '#6d5a4c', '#4c5d6d'][i]; g.fillRect(W * (.15 + i * .26), H * .62, W * .18, H * .14); g.fillRect(W * (.18 + i * .26), H * .55, W * .12, H * .08); } }
+    if (scene === 'kasa') { g.fillStyle = '#6f6a62'; g.fillRect(W * .38, H * .28, W * .24, H * .36); g.strokeStyle = '#2a2723'; g.lineWidth = 3; g.beginPath(); g.arc(W * .5, H * .46, 16, 0, 6.3); g.stroke(); }
+    if (scene === 'depo') { g.fillStyle = 'rgba(160,130,90,.55)'; for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) g.fillRect(W * (.1 + k * .2), H * (.2 + r * .13), W * .14, H * .1); }
+    if (scene === 'lobi') { g.fillStyle = '#58606b'; g.fillRect(W * .3, H * .5, W * .4, H * .12); g.fillStyle = 'rgba(200,230,255,.18)'; g.fillRect(W * .05, H * .1, W * .2, H * .4); }
+    // hareket eden kişi
+    const px = W * (.2 + .6 * (0.5 + 0.5 * Math.sin(t * 0.35 + scene.length)));
+    const py = H * .72;
+    g.fillStyle = 'rgba(20,22,26,.85)'; g.beginPath(); g.arc(px, py - 34, 7, 0, 6.3); g.fill(); g.fillRect(px - 7, py - 27, 14, 30);
+    // gürültü ve tarama çizgileri
+    const n = sub ? 900 : 350;
+    for (let i = 0; i < n; i++) { g.fillStyle = 'rgba(255,255,255,' + (Math.random() * .06) + ')'; g.fillRect(Math.random() * W, Math.random() * H, sub ? 3 : 1.5, sub ? 3 : 1.5); }
+    g.fillStyle = 'rgba(0,0,0,.08)'; for (let y = (t * 30) % 4; y < H; y += 4) g.fillRect(0, y, W, 1);
+    if (sub) { g.fillStyle = 'rgba(255,255,255,.35)'; g.font = '11px monospace'; g.fillText('ALT AKIŞ 640×360', W - 120, 16); }
+    else { g.fillStyle = 'rgba(255,255,255,.35)'; g.font = '11px monospace'; g.fillText('ANA AKIŞ 2560×1440', W - 135, 16); }
+  }
+
+  // ================= Oynatma =================
+  function pbHtml() {
+    const pb = UI.pb;
+    if (!S.entries.find((e) => e.id === pb.entry)) pb.entry = S.entries[0] && S.entries[0].id;
+    const e = S.entries.find((x) => x.id === pb.entry);
+    const chs = e ? entryChannels(e) : [];
+    if (!chs.find((c) => c.id === pb.ch)) pb.ch = chs[0] && chs[0].id;
+    let res = '';
+    if (pb.res) {
+      if (pb.res.err) res = `<div class="msg bad">${esc(pb.res.err)}</div>`;
+      else if (!pb.res.segs.length) res = `<div class="msg bad">Kayıt dosyası bulunamadı. (${esc(pb.res.label)})</div>`;
+      else {
+        const segs = pb.res.segs;
+        res = `<div class="msg ok">${segs.length} kayıt parçası bulundu · ${esc(pb.res.label)}</div>
+        <div class="timeline">${segs.map((s) => `<div class="seg" style="left:${s.from / 14.4}%;width:${Math.max(.4, (s.to - s.from) / 14.4)}%" title="${G.fmt(s.from)}–${G.fmt(s.to)}"></div>`).join('')}</div>
+        <div class="ticks">${[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24].map((h) => `<span style="left:${h / .24}%">${String(h).padStart(2, '0')}</span>`).join('')}</div>
+        <p class="mono" style="font-size:12.5px">${mergeSegs(segs).map((s) => G.fmt(s.from) + '–' + (s.to >= 1440 ? '24:00' : G.fmt(s.to))).join(' · ')}</p>`;
+      }
+    }
+    return `<div class="card"><h3>Uzaktan oynatma · kayıt ara</h3>
+      <div class="row">
+        <label>Cihaz<select id="pbE">${S.entries.map((x) => `<option value="${x.id}" ${x.id === pb.entry ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+        <label>Kanal<select id="pbC">${chs.map((c) => `<option value="${c.id}" ${c.id === pb.ch ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label>Tarih<input type="date" id="pbD" value="${pb.day}"></label>
+        <button class="primary" id="pbGo">Ara${cost(1)}</button>
+        <button class="sm" id="pbToday">Bugün</button><button class="sm" id="pbY">Dün</button>
+      </div>${res}</div>
+      <p class="dim" style="font-size:12.5px">Oynatma, kaydın cihazın kendi saatine göre hangi tarihe yazıldığını gösterir. Canlı görüntü olması kaydın alındığı anlamına gelmez.</p>`;
+  }
+  function mergeSegs(segs) {
+    const s = segs.slice().sort((a, b) => a.from - b.from); const out = [];
+    for (const x of s) { const l = out[out.length - 1]; if (l && x.from <= l.to + 1) l.to = Math.max(l.to, x.to); else out.push({ from: x.from, to: x.to }); }
+    return out;
+  }
+  function bindPb() {
+    const pb = UI.pb;
+    $('#pbE').onchange = (ev) => { pb.entry = ev.target.value; pb.ch = null; pb.res = null; render(); };
+    $('#pbC').onchange = (ev) => { pb.ch = ev.target.value; pb.res = null; };
+    $('#pbD').onchange = (ev) => { pb.day = ev.target.value; };
+    $('#pbToday').onclick = () => { pb.day = G.dayStr(0); render(); };
+    $('#pbY').onclick = () => { pb.day = G.dayStr(-1); render(); };
+    $('#pbGo').onclick = () => {
+      pb.ch = $('#pbC').value; pb.day = $('#pbD').value;
+      const r = A.playback(S, pb.entry, pb.ch, pb.day);
+      const d = pb.day.split('-');
+      pb.res = r ? Object.assign({ label: d[2] + '.' + d[1] + '.' + d[0] }, r) : { err: 'Nöbet bitti.' };
+      render();
+    };
+  }
+
+  // ================= Admin Paneli > Cihaz Yönetimi =================
+  function devHtml() {
+    const rows = S.entries.map((e) => {
+      const st = entryStatus(e);
+      return `<tr><td><b>${esc(e.name)}</b></td><td class="mono">${esc(e.ip)}</td><td class="mono">${esc(e.port)}</td><td class="mono">${esc(e.user)}</td>
+        <td><span class="pill ${st.cls === 'on' ? 'ok' : st.cls === 'warn' ? 'warn' : 'bad'}">${esc(st.text)}</span></td>
+        <td class="act"><button class="sm" data-edit="${e.id}">Düzenle</button><button class="sm danger" data-del="${e.id}">Sil</button></td></tr>`;
+    }).join('');
+    let scan = '<p class="dim">Yerel ağdaki Hikvision cihazlarını bulmak için tara (SADP gibi çalışır). Uzak şubedeki cihazlar burada görünmez.</p>';
+    if (UI.scan) {
+      scan = UI.scan.length ? `<div class="scroll"><table><thead><tr><th>Model</th><th>IP</th><th>Port</th><th>Durum</th><th>DHCP</th><th>MAC</th><th></th></tr></thead><tbody>
+        ${UI.scan.map((id) => { const r = S.reals[id]; if (!r) return ''; return `<tr><td>${esc(r.model)}</td><td class="mono">${r.ip}</td><td class="mono">${r.port}</td>
+          <td>${r.active ? '<span class="pill ok">Etkin</span>' : '<span class="pill warn">Etkin değil</span>'}</td><td>${r.dhcp ? 'Açık' : 'Kapalı'}</td><td class="mono dim">${r.mac}</td>
+          <td class="act">${r.active ? `<button class="sm" data-sadpadd="${id}">Ekle</button><button class="sm" data-sadpip="${id}">IP değiştir</button>` : `<button class="sm primary" data-act="${id}">Etkinleştir</button>`}</td></tr>`; }).join('')}
+        </tbody></table></div><p class="dim" style="font-size:12px">Son tarama: ${G.fmt(G.START + UI.scanAt)}. Durum değiştiyse yeniden tara.</p>` : '<p class="dim">Hiç cihaz bulunamadı.</p>';
+    }
+    return `<div class="card"><h3>Cihazlar <span class="row"><button id="dAdd">Ekle</button><button id="dRef">Yenile${cost(1)}</button></span></h3>
+      <div class="scroll"><table><thead><tr><th>Ad</th><th>IP / Alan adı</th><th>Port</th><th>Kullanıcı</th><th>Durum</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="dim">Liste boş.</td></tr>'}</tbody></table></div>
+      ${UI.devMsg ? `<div class="msg ${UI.devMsg.cls}">${esc(UI.devMsg.text)}</div>` : ''}
+      <p class="dim" style="font-size:12px;margin-bottom:0">Bu bilgisayar: ${G.PC_IP}. "Yenile" ve "Düzenle → Kaydet" cihaza kayıtlı şifreyle giriş dener. Hatalı şifreyle her deneme sayılır.</p></div>
+    <div class="card"><h3>Çevrimiçi cihazlar (yerel ağ) <button id="dScan">Tara${cost(1)}</button></h3>${scan}</div>`;
+  }
+  function entryForm(title, e, onSave) {
+    modal(`<h2>${esc(title)}</h2>
+      <div class="formgrid">
+        <label>Ad<input id="fN" value="${esc(e.name || '')}"></label>
+        <label>Ekleme türü<select disabled><option>IP / Alan adı</option></select></label>${C.addNote ? `<p class="dim" style="grid-column:1/-1;margin:0;font-size:12.5px">${esc(C.addNote)}</p>` : ''}
+        <label>IP adresi / alan adı<input id="fI" class="mono" value="${esc(e.ip || '')}"></label>
+        <label>Port<input id="fP" class="mono" inputmode="numeric" value="${esc(e.port || 8000)}"></label>
+        <label>Kullanıcı adı<input id="fU" value="${esc(e.user || 'admin')}" autocomplete="off"></label>
+        <label>Şifre<input id="fW" type="text" class="mono" value="${esc(e.pass || '')}" autocomplete="off"></label>
+      </div>
+      <div id="fMsg"></div>
+      <div class="actions"><button data-close>Vazgeç</button><button class="primary" id="fSave">Kaydet ve bağlan${cost(1)}</button></div>`, (m) => {
+      $('#fSave', m).onclick = () => {
+        const data = { name: $('#fN', m).value, ip: $('#fI', m).value, port: $('#fP', m).value, user: $('#fU', m).value, pass: $('#fW', m).value };
+        const r = onSave(data);
+        if (!r) { closeModal(); render(); return; }
+        if (r.ok) { closeModal(); UI.devMsg = { cls: 'ok', text: data.name + ' çevrimiçi.' }; render(); }
+        else { closeModal(); UI.devMsg = { cls: 'bad', text: data.name + ': ' + errText(r.err) }; render(); }
+      };
+    });
+  }
+  function bindDev() {
+    $('#dAdd').onclick = () => entryForm('Cihaz ekle', { port: 8000, user: 'admin' }, (d) => A.saveEntry(S, null, d));
+    $('#dRef').onclick = () => {
+      const out = A.refresh(S) || [];
+      const bad = out.filter((o) => !o.r.ok);
+      UI.devMsg = bad.length ? { cls: 'bad', text: bad.map((o) => S.entries.find((e) => e.id === o.id).name + ': ' + errText(o.r.err)).join(' · ') } : { cls: 'ok', text: 'Bütün cihazlar çevrimiçi.' };
+      render();
+    };
+    $('#dScan').onclick = () => { const r = A.scan(S); UI.scan = (r || []).map((x) => x.id); UI.scanAt = S.clock; render(); };
+    app.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => { const e = S.entries.find((x) => x.id === b.dataset.edit); entryForm('Cihazı düzenle', e, (d) => A.saveEntry(S, e.id, d)); }));
+    app.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => {
+      const e = S.entries.find((x) => x.id === b.dataset.del);
+      modal(`<h2>${esc(e.name)} listeden silinsin mi?</h2><p>Cihazın kendisine dokunulmaz, sadece bu istemcinin listesinden çıkar. Geri eklemek için IP, port ve şifreyi bilmen gerekir.</p><div class="actions"><button data-close>Vazgeç</button><button class="danger" id="yes">${esc(e.name)} cihazını sil</button></div>`, (m) => { $('#yes', m).onclick = () => { A.deleteEntry(S, e.id); closeModal(); UI.devMsg = null; render(); }; });
+    }));
+    app.querySelectorAll('[data-sadpadd]').forEach((b) => (b.onclick = () => { const r = S.reals[b.dataset.sadpadd]; entryForm('Cihaz ekle', { name: r.kind === 'NVR' ? 'Yeni NVR' : 'Yeni kamera', ip: r.ip, port: r.port, user: 'admin' }, (d) => A.saveEntry(S, null, d)); }));
+    app.querySelectorAll('[data-sadpip]').forEach((b) => (b.onclick = () => {
+      const r = S.reals[b.dataset.sadpip];
+      modal(`<h2>Ağ ayarlarını değiştir</h2><p class="dim">${esc(r.model)} · ${r.mac}</p>
+        <div class="formgrid">
+          <label>DHCP<select id="sD"><option value="0" ${r.dhcp ? '' : 'selected'}>Kapalı (sabit IP)</option><option value="1" ${r.dhcp ? 'selected' : ''}>Açık</option></select></label>
+          <label>IPv4 adresi<input id="sI" class="mono" value="${r.ip}"></label>
+          <label>Alt ağ maskesi<input class="mono" value="255.255.255.0" disabled></label>
+          <label>Ağ geçidi<input class="mono" value="192.168.1.1" disabled></label>
+          <label>Port<input class="mono" value="8000" disabled></label>
+          <label>Yönetici (admin) şifresi<input id="sW" class="mono" autocomplete="off"></label>
+        </div><div id="sMsg"></div>
+        <div class="actions"><button data-close>Vazgeç</button><button class="primary" id="sGo">Değiştir${cost(2)}</button></div>`, (m) => {
+        const syncD = () => { $('#sI', m).disabled = $('#sD', m).value === '1'; };
+        $('#sD', m).onchange = syncD; syncD();
+        $('#sGo', m).onclick = () => {
+          const res = A.sadpModify(S, r.id, $('#sI', m).value.trim(), $('#sD', m).value === '1', $('#sW', m).value);
+          if (res && res.ok) { closeModal(); UI.scan = null; UI.devMsg = { cls: 'ok', text: 'Ağ ayarı kaydedildi. Yeni durumu görmek için yeniden tara.' }; render(); }
+          else { $('#sMsg', m).innerHTML = `<div class="msg bad">${esc(res ? res.err : 'Nöbet bitti.')}</div>`; renderBehind(); }
+        };
+      });
+    }));
+    app.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => {
+      const r = S.reals[b.dataset.act];
+      modal(`<h2>Cihazı etkinleştir</h2><p class="dim">${esc(r.model)} · ${r.ip}</p><p style="font-size:13.5px">admin kullanıcısı için yeni bir şifre belirle. 8-16 karakter, en az iki tür: küçük harf, büyük harf, rakam, simge.</p>
+        <label>Yeni şifre<input id="aW" class="mono" autocomplete="off"></label><label style="margin-top:8px">Şifreyi doğrula<input id="aW2" class="mono" autocomplete="off"></label>
+        <div id="aMsg"></div><div class="actions"><button data-close>Vazgeç</button><button class="primary" id="aGo">Etkinleştir${cost(1)}</button></div>`, (m) => {
+        $('#aGo', m).onclick = () => {
+          if ($('#aW', m).value !== $('#aW2', m).value) { $('#aMsg', m).innerHTML = '<div class="msg bad">Şifreler aynı değil.</div>'; return; }
+          const res = A.activate(S, r.id, $('#aW', m).value);
+          if (res && res.ok) { closeModal(); UI.scan = UI.scan; UI.devMsg = { cls: 'ok', text: r.model + ' etkinleştirildi. Şifre Şifre Kasası\'na eklendi. Şimdi "Ekle" ile listeye al.' }; render(); }
+          else { $('#aMsg', m).innerHTML = `<div class="msg bad">${esc(res ? res.err : 'Nöbet bitti.')}</div>`; renderBehind(); }
+        };
+      });
+    }));
+  }
+
+  // ================= Admin > Uzaktan Yapılandırma =================
+  function rcHtml() {
+    if (!S.entries.find((e) => e.id === UI.rcEntry)) UI.rcEntry = S.entries[0] && S.entries[0].id;
+    const e = S.entries.find((x) => x.id === UI.rcEntry);
+    const logged = S.rc && S.rc.entry === UI.rcEntry;
+    const head = `<div class="card"><h3>Uzaktan yapılandırma</h3>
+      <div class="row">
+        <label>Cihaz<select id="rcE">${S.entries.map((x) => `<option value="${x.id}" ${x.id === UI.rcEntry ? 'selected' : ''}>${esc(x.name)} (${esc(x.ip)})</option>`).join('')}</select></label>
+        ${logged ? `<span class="pill ok">Oturum açık: ${esc(S.rc.user)}</span><button class="sm" id="rcOut">Oturumu kapat</button>` :
+        `<label>Kullanıcı<input id="rcU" value="${esc(e ? e.user : 'admin')}" style="width:120px" autocomplete="off"></label>
+         <label>Şifre<input id="rcW" class="mono" value="${esc(e ? e.pass : '')}" style="width:150px" autocomplete="off"></label>
+         <button class="primary" id="rcIn">Giriş yap${cost(1)}</button>`}
+      </div>${UI.rcMsg ? `<div class="msg ${UI.rcMsg.cls}">${esc(UI.rcMsg.text)}</div>` : ''}
+      ${logged ? '' : '<p class="dim" style="font-size:12px;margin-bottom:0">Ayar değiştirmek için cihaza giriş yapılır. Alanlar listedeki bilgilerle dolu gelir; başka bir hesapla (ör. admin) girebilirsin. Hatalı giriş deneme sayılır.</p>'}</div>`;
+    if (!logged || !e) return head;
+    const r = S.reals[S.rc.real];
+    const secs = [['channels', r.kind === 'NVR' ? 'Kamera kanalları' : 'Kamera'], ['video', 'Video/Ses'], ['sched', 'Kayıt planı'], ['hdd', 'Depolama'], ['time', 'Zaman'], ['users', 'Kullanıcılar'], ['online', 'Çevrimiçi kullanıcılar'], ['maint', 'Bakım']];
+    const up = G.isUp(S, r);
+    let body = '';
+    if (!up) body = '<div class="msg bad">Cihaz yanıt vermiyor (yeniden başlıyor olabilir).</div>';
+    else switch (UI.rcSec) {
+      case 'channels':
+        body = `<div class="scroll"><table><thead><tr><th>Kanal</th><th>Durum</th><th>Ana akış</th><th>Alt akış</th><th>Mikrofon</th></tr></thead><tbody>${r.channels.map((c, i) => `<tr><td>${r.kind === 'NVR' ? 'D' + (i + 1) + ' · ' : ''}${esc(c.name)}</td><td>${c.online ? '<span class="pill ok">Çevrimiçi</span>' : '<span class="pill bad">Çevrimdışı</span>'}</td><td>Açık</td><td>${c.sub ? 'Açık' : '<span class="warn">Kapalı</span>'}</td><td>${c.mic ? 'Var' : 'Yok'}</td></tr>`).join('')}</tbody></table></div>
+        <p class="dim" style="font-size:12px">Bir kanal çevrimdışı, ötekiler çevrimiçiyse sorun o kameranın bağlantısındadır.</p>`; break;
+      case 'video':
+        body = `<div class="scroll"><table><thead><tr><th>Kanal</th><th>Akış türü</th><th>Alt akış</th><th></th></tr></thead><tbody>${r.channels.map((c) => `<tr><td>${esc(c.name)}${c.mic ? '' : ' <span class="dim">(mikrofon yok)</span>'}</td>
+          <td><select data-vt="${c.id}"><option value="video" ${c.vtype === 'video' ? 'selected' : ''}>Video</option><option value="va" ${c.vtype === 'va' ? 'selected' : ''}>Video ve Ses</option></select></td>
+          <td><select data-sub="${c.id}"><option value="1" ${c.sub ? 'selected' : ''}>Açık</option><option value="0" ${c.sub ? '' : 'selected'}>Kapalı</option></select></td>
+          <td class="act"><button class="sm" data-vsave="${c.id}">Kaydet${cost(2)}</button></td></tr>`).join('')}</tbody></table></div>`; break;
+      case 'sched':
+        if (!r.hdds.length) { body = '<p class="dim">Bu cihazda kayıt diski yok. Kayıt NVR üzerinde tutulur.</p>'; break; }
+        body = `<div class="scroll"><table><thead><tr><th>Kanal</th><th>Plan</th><th></th></tr></thead><tbody>${r.channels.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.sched ? '<span class="pill ok">Sürekli · 7/24</span>' : '<span class="pill bad">Plan kapalı</span>'}</td>
+          <td class="act"><button class="sm" data-sched="${c.id}">${c.sched ? 'Kapat' : 'Aç (Sürekli 7/24)'}${cost(2)}</button></td></tr>`).join('')}</tbody></table></div>`; break;
+      case 'hdd':
+        if (!r.hdds.length) { body = '<p class="dim">Bu cihazda disk yok.</p>'; break; }
+        body = `<p style="margin-top:0"><b>${esc(r.name)}</b> · ${esc(r.model)}</p><div class="scroll"><table><thead><tr><th>Disk</th><th>Kapasite</th><th>Durum</th><th>Boş</th><th></th></tr></thead><tbody>${r.hdds.map((h) => `<tr><td>HDD ${h.id}</td><td>${h.size}</td><td>${h.status === 'normal' ? '<span class="pill ok">Normal</span>' : '<span class="pill warn">Başlatılmamış</span>'}</td><td>${h.free}</td>
+          <td class="act"><button class="sm danger" data-init="${h.id}">Başlat${cost(3)}</button></td></tr>`).join('')}</tbody></table></div>`; break;
+      case 'time': {
+        const dev = r.time2019 ? '01.01.2019 ' + G.fmt(G.START - 185 + S.clock) : fmtDay(G.dayStr(0)) + ' ' + G.fmt(G.START + S.clock);
+        body = `<div class="scroll"><table><tbody><tr><td>Cihaz saati</td><td class="mono ${r.time2019 ? 'bad' : ''}">${dev}</td></tr><tr><td>Bu bilgisayarın saati</td><td class="mono">${fmtDay(G.dayStr(0))} ${G.fmt(G.START + S.clock)}</td></tr><tr><td>NTP</td><td>Kapalı</td></tr></tbody></table></div>
+          <div class="row" style="margin-top:10px"><button class="primary" id="tSync">PC ile senkronize et${cost(2)}</button></div>`; break;
+      }
+      case 'users': {
+        body = `<div class="scroll"><table><thead><tr><th>Kullanıcı</th><th>Seviye</th><th>Uzaktan canlı izleme</th><th>Bağlı IP</th><th></th></tr></thead><tbody>${Object.entries(r.users).map(([n, u]) => `<tr><td class="mono">${esc(n)}</td><td>${u.admin ? 'Yönetici' : 'Operatör'}</td>
+          <td><select data-ulive="${esc(n)}" ${u.admin ? 'disabled' : ''}><option value="1" ${u.live ? 'selected' : ''}>İzinli</option><option value="0" ${u.live ? '' : 'selected'}>Yok</option></select></td>
+          <td><input data-ubind="${esc(n)}" class="mono" value="${esc(u.bind)}" style="width:130px" ${u.admin ? 'disabled' : ''}></td>
+          <td class="act">${u.admin ? '' : `<button class="sm" data-usave="${esc(n)}">Kaydet${cost(2)}</button>`}</td></tr>`).join('')}</tbody></table></div>
+          <p class="dim" style="font-size:12px">Bağlı IP 0.0.0.0 ise hesap her bilgisayardan girebilir.</p>`; break;
+      }
+      case 'online':
+        body = `<p style="margin-top:0" class="dim">Bağlantı: ${r.sessions.length} / ${r.maxConn}</p>${r.sessions.length ? `<div class="scroll"><table><thead><tr><th>#</th><th>Kullanıcı</th><th>IP</th><th>Süre</th><th></th></tr></thead><tbody>${r.sessions.map((s) => `<tr><td>${s.id}</td><td class="mono">${esc(s.user)}</td><td class="mono">${s.ip}</td><td>${Math.floor(s.since / 60)} sa ${s.since % 60} dk</td><td class="act"><button class="sm" data-kick="${s.id}">Bağlantıyı kes${cost(1)}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="dim">Başka uzaktan bağlantı yok.</p>'}`; break;
+      case 'maint':
+        body = `<p style="margin-top:0">Yeniden başlatma ${G.REBOOT_MIN} dakika sürer. Bu sürede cihazın <b>${r.channels.length} kanalı</b> da kesilir ve her kanal dakika başına puan yazar.</p><button class="danger" id="mReboot">${esc(r.name)} cihazını yeniden başlat</button>`; break;
+    }
+    return head + `<div class="card"><div class="subnav">${secs.map(([k, l]) => `<button data-sec="${k}" aria-selected="${UI.rcSec === k}">${l}</button>`).join('')}</div>${body}</div>`;
+  }
+  const fmtDay = (s) => { const d = s.split('-'); return d[2] + '.' + d[1] + '.' + d[0]; };
+  function rcDo(fn, mins, okText) {
+    const res = A.rcSet(S, fn, mins);
+    UI.rcMsg = res && res.err ? { cls: 'bad', text: res.err } : { cls: 'ok', text: okText || 'Kaydedildi.' };
+    render();
+  }
+  function bindRc() {
+    $('#rcE').onchange = (ev) => { UI.rcEntry = ev.target.value; UI.rcMsg = null; render(); };
+    if ($('#rcIn')) $('#rcIn').onclick = () => {
+      const res = A.rcLogin(S, UI.rcEntry, $('#rcU').value.trim(), $('#rcW').value);
+      UI.rcMsg = res && res.ok ? null : { cls: 'bad', text: res ? res.err : 'Nöbet bitti.' };
+      render();
+    };
+    if ($('#rcOut')) $('#rcOut').onclick = () => { S.rc = null; UI.rcMsg = null; render(); };
+    app.querySelectorAll('[data-sec]').forEach((b) => (b.onclick = () => { UI.rcSec = b.dataset.sec; UI.rcMsg = null; render(); }));
+    app.querySelectorAll('[data-vsave]').forEach((b) => (b.onclick = () => {
+      const id = b.dataset.vsave; const vt = $(`[data-vt="${id}"]`).value; const sub = $(`[data-sub="${id}"]`).value === '1';
+      rcDo((r) => { const c = r.channels.find((x) => x.id === id); c.vtype = vt; c.sub = sub; }, 2, 'Video/Ses ayarı kaydedildi.');
+    }));
+    app.querySelectorAll('[data-sched]').forEach((b) => (b.onclick = () => {
+      const id = b.dataset.sched;
+      rcDo((r) => { const c = r.channels.find((x) => x.id === id); c.sched = !c.sched; if (c.sched) c.recFrom = (r.time2019 ? G.START - 185 : G.START) + S.clock; }, 2, 'Kayıt planı güncellendi.');
+    }));
+    app.querySelectorAll('[data-init]').forEach((b) => (b.onclick = () => {
+      const r = S.reals[S.rc.real]; const h = r.hdds.find((x) => x.id === Number(b.dataset.init));
+      modal(`<h2>${esc(r.name)} · HDD ${h.id} başlatılsın mı?</h2><p>Başlatma diski biçimlendirir. Diskteki <b>bütün kayıtlar silinir</b> ve geri getirilemez.</p><p class="dim">Disk durumu: ${h.status === 'normal' ? 'Normal' : 'Başlatılmamış'} · ${h.size}</p>
+        <div class="actions"><button data-close>Vazgeç</button><button class="danger" id="yes">HDD ${h.id} diskini başlat ve sil</button></div>`, (m) => {
+        $('#yes', m).onclick = () => {
+          closeModal();
+          const res = A.initHdd(S, h.id);
+          if (res && res.ok) for (const c of r.channels) c.recFrom = (r.time2019 ? G.START - 185 : G.START) + S.clock;
+          UI.rcMsg = res && res.err ? { cls: 'bad', text: res.err } : { cls: 'ok', text: 'Disk başlatıldı.' };
+          render();
+        };
+      });
+    }));
+    if ($('#tSync')) $('#tSync').onclick = () => rcDo((r) => { if (r.time2019) { r.time2019 = false; for (const c of r.channels) c.recFrom = G.START + S.clock; } }, 2, 'Cihaz saati bu bilgisayarla eşitlendi.');
+    app.querySelectorAll('[data-usave]').forEach((b) => (b.onclick = () => {
+      const n = b.dataset.usave; const live = $(`[data-ulive="${n}"]`).value === '1'; const bind = $(`[data-ubind="${n}"]`).value.trim();
+      if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(bind)) { UI.rcMsg = { cls: 'bad', text: 'Geçerli bir IP adresi girin (herkese açık için 0.0.0.0).' }; render(); return; }
+      rcDo((r) => { r.users[n].live = live; r.users[n].bind = bind; }, 2, n + ' kullanıcısı kaydedildi.');
+    }));
+    app.querySelectorAll('[data-kick]').forEach((b) => (b.onclick = () => {
+      const id = Number(b.dataset.kick);
+      rcDo((r) => { r.sessions = r.sessions.filter((s) => s.id !== id); }, 1, 'Bağlantı sonlandırıldı.');
+    }));
+    if ($('#mReboot')) $('#mReboot').onclick = () => {
+      const r = S.reals[S.rc.real];
+      modal(`<h2>${esc(r.name)} yeniden başlatılsın mı?</h2><p>${G.REBOOT_MIN} dakika boyunca ${r.channels.length} kanal kesilir.</p><div class="actions"><button data-close>Vazgeç</button><button class="danger" id="yes">Yeniden başlat</button></div>`, (m) => {
+        $('#yes', m).onclick = () => { closeModal(); rcDo((rr) => { A.reboot(S, rr.id); }, 1, 'Cihaz yeniden başlıyor.'); };
+      });
+    };
+  }
+
+  // ================= Araçlar & Saha =================
+  function toolsHtml() {
+    const T = UI.tools;
+    const reals = Object.values(S.reals).filter((r) => r.id !== 'arka' || r.power);
+    if (!T.real || !S.reals[T.real]) T.real = reals[0].id;
+    const tr = S.reals[T.real];
+    return `<div class="cols">
+      <div class="card wide"><h3>Ağ şeması</h3><div class="netmap">Merkez yerel ağ  192.168.1.0/24   ağ geçidi 192.168.1.1
+  ├─ Bu bilgisayar (Kontrol İst.) ${G.PC_IP}
+  ├─ Merkez NVR                  192.168.1.10 : 8000
+  │    └─ PoE kameralar: Giriş, Otopark, Kasa, Depo
+  └─ Lobi Kamera                 192.168.1.30 : 8000
+
+İnternet
+  └─ Şube modemi  dış IP ${G.SUBE_PUBLIC}
+       └─ Şube yerel ağ 192.168.2.0/24
+            └─ Şube NVR          192.168.2.64 : 8000</div>
+        <p class="dim" style="font-size:12px;margin-bottom:0">Envanter kaydı. Cihazların adresi sonradan değişmiş olabilir.</p></div>
+
+      <div class="card"><h3>Ping ve port testi</h3>
+        <div class="row"><label>IP adresi<input id="tIp" class="mono" value="${esc(T.ip || '')}" placeholder="ör. 192.168.1.10" style="width:160px"></label><button id="tPing">Ping${cost(1)}</button></div>
+        <div class="row" style="margin-top:8px"><label>Port<input id="tPort" class="mono" value="${esc(T.port || '8000')}" style="width:90px"></label><button id="tPt">Port testi${cost(1)}</button></div>
+        ${T.out ? `<div class="msg ${T.out.cls}">${esc(T.out.text)}</div>` : ''}
+        <p class="dim" style="font-size:12px;margin-bottom:0">Şubenin yerel adreslerine (192.168.2.x) merkezden doğrudan ulaşılamaz; dış IP üzerinden gidilir.</p></div>
+
+      <div class="card"><h3>Şube modemi · port yönlendirme</h3>
+        <div class="scroll"><table><thead><tr><th>Dış port</th><th>İç IP</th><th>İç port</th><th></th></tr></thead><tbody>${S.router.forwards.map((f) => `<tr><td class="mono">${f.ext}</td><td class="mono">${f.ip}</td><td class="mono">${f.port}</td><td class="act"><button class="sm danger" data-fdel="${f.ext}">Sil${cost(1)}</button></td></tr>`).join('') || '<tr><td colspan="4" class="dim">Kural yok (fabrika ayarı).</td></tr>'}</tbody></table></div>
+        <div class="row" style="margin-top:10px"><label>Dış port<input id="fE" class="mono" style="width:80px"></label><label>İç IP<input id="fI2" class="mono" style="width:130px" placeholder="192.168.2.x"></label><label>İç port<input id="fP2" class="mono" style="width:80px"></label><button id="fAdd">Kural ekle${cost(2)}</button></div>
+        ${T.fmsg ? `<div class="msg ${T.fmsg.cls}">${esc(T.fmsg.text)}</div>` : ''}</div>
+
+      <div class="card"><h3>Teknisyen / şube personeli</h3>
+        <p style="margin-top:0;font-size:13px">Sahaya biri gider: güç ve kabloyu kontrol eder, gerekirse cihazı kapatıp açar. <b>${G.TECH_MIN} dakika</b> sürer, o sırada saat işler.</p>
+        <div class="row"><label>Cihaz<select id="tR">${reals.map((r) => `<option value="${r.id}" ${r.id === T.real ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
+          <label>Hedef<select id="tC"><option value="">Cihazın kendisi</option>${tr.kind === 'NVR' ? tr.channels.map((c) => `<option value="${c.id}" ${c.id === T.ch ? 'selected' : ''}>${esc(c.name)} kamerası</option>`).join('') : ''}</select></label></div>
+        <div class="row" style="margin-top:10px"><button id="tChk">Güç ve kabloyu kontrol et${cost(G.TECH_MIN)}</button><button id="tCyc" class="danger">Kapatıp aç (güç döngüsü)${cost(G.TECH_MIN)}</button></div>
+        ${T.tmsg ? `<div class="msg info">${esc(T.tmsg)}</div>` : ''}</div>
+
+      <div class="card"><h3>Şifre Kasası</h3><div class="vault">${S.vault.slice().reverse().map((v) => `<div><b>${esc(v.title)}</b><span class="dim mono" style="font-size:12px">${esc(v.date)}</span><br><span class="mono">${esc(v.body)}</span></div>`).join('')}</div>
+        <p class="dim" style="font-size:12px;margin-bottom:0">En yeni kayıt en üstte.</p></div>
+    </div>`;
+  }
+  function bindTools() {
+    const T = UI.tools;
+    $('#tPing').onclick = () => { T.ip = $('#tIp').value.trim(); const r = A.ping(S, T.ip); if (r) T.out = { cls: r.ok ? 'ok' : 'bad', text: 'ping ' + T.ip + ': ' + (r.ok ? 'yanıt geldi.' : 'istek zaman aşımına uğradı.') }; render(); };
+    $('#tPt').onclick = () => { T.ip = $('#tIp').value.trim(); T.port = $('#tPort').value.trim(); const r = A.portTest(S, T.ip, T.port); if (r) T.out = { cls: r.open ? 'ok' : 'bad', text: T.ip + ':' + T.port + ' → ' + (r.open ? 'AÇIK' : 'KAPALI') }; render(); };
+    $('#fAdd').onclick = () => { const r = A.addForward(S, $('#fE').value, $('#fI2').value, $('#fP2').value); T.fmsg = r && r.err ? { cls: 'bad', text: r.err } : { cls: 'ok', text: 'Kural kaydedildi.' }; render(); };
+    app.querySelectorAll('[data-fdel]').forEach((b) => (b.onclick = () => { A.delForward(S, Number(b.dataset.fdel)); T.fmsg = null; render(); }));
+    $('#tR').onchange = (ev) => { T.real = ev.target.value; T.ch = ''; render(); };
+    $('#tC').onchange = (ev) => { T.ch = ev.target.value; };
+    const send = (mode) => { T.ch = $('#tC').value; const r = A.tech(S, T.real, T.ch || null, mode); if (r) T.tmsg = (S.reals[T.real].site === 'sube' ? 'Şube personeli: ' : 'Teknisyen: ') + r.text + '.'; render(); };
+    $('#tChk').onclick = () => send('check');
+    $('#tCyc').onclick = () => send('cycle');
+  }
+
+  // ================= Pencereler =================
+  let lastFocus = null;
+  function modal(html, onMount) {
+    closeModal();
+    lastFocus = document.activeElement;
+    const o = document.createElement('div'); o.className = 'overlay'; o.id = 'ov';
+    o.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+    document.body.appendChild(o);
+    o.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeModal));
+    o.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') closeModal();
+      if (ev.key === 'Tab') {
+        const f = Array.from(o.querySelectorAll('button,input,select')).filter((x) => !x.disabled);
+        if (!f.length) return;
+        if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); }
+        else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
+      }
+    });
+    if (onMount) onMount(o);
+    const first = o.querySelector('input:not([disabled]),button.primary,button');
+    if (first) first.focus();
+  }
+  function closeModal() { const o = document.getElementById('ov'); if (o) { o.remove(); if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus(); } }
+  // Modal açıkken arka planı (saat, günlük) güncelle
+  function renderBehind() { const ov = document.getElementById('ov'); if (ov) ov.remove(); render(); if (ov) document.body.appendChild(ov); }
+  function toast(text) {
+    const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = text;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 4200);
+  }
+
+  function guideModal() {
+    const all = Object.entries(G.CARDS);
+    modal(`<div class="guide"><h2>Saha Kılavuzu</h2><p class="dim" style="font-size:13px">Çözdüğün arızalar kart açar. Bu kartlar gerçek HikCentral Professional / Hikvision davranışına dayanır. Açık: ${P.cards.length}/${all.length}</p>
+      ${all.map(([k, [t, b]]) => P.cards.includes(k) ? `<div class="gcard"><b>${esc(t)}</b><p>${esc(b)}</p></div>` : `<div class="gcard locked"><b>Kilitli kart</b><p>Bu arızayla karşılaşınca açılır.</p></div>`).join('')}
+      <p class="dim" style="font-size:12px">Kaynaklar: Hikvision Hikvision SDK hata kodu listesi (hata 1, 7, 9, 10, 55, 56), Hikvision "Live View Error" çözüm notları, HikCentral Professional Control Client ve Web Client kullanım kılavuzları (HCNetSDK.dll[2], [5], [91], Playctrl.dll[2]), Hikvision cihaz etkinleştirme ve şifre kuralları. Menü adları sürüme göre küçük farklar gösterebilir.</p>
+      <div class="actions"><button class="primary" data-close>Kapat</button></div></div>`);
+  }
+
+  function endModal() {
+    const sh = G.SHIFTS[S.shift];
+    const sc = G.score(S);
+    const st = starsFor(sc, sh.par);
+    const newCards = [];
+    for (const inc of S.incidents) if (inc.state === 'solved') for (const k of G.defOf(S, inc.id).cards) if (!P.cards.includes(k)) { P.cards.push(k); newCards.push(k); }
+    if (P.tutor) P.done[sh.id] = true; else { P.stars[sh.id] = Math.max(P.stars[sh.id] || 0, st); P.best[sh.id] = Math.min(P.best[sh.id] === undefined ? 1e9 : P.best[sh.id], sc); }
+    save();
+    const last = S.shift === G.SHIFTS.length - 1;
+    modal(`<h2>Nöbet tamam: ${esc(sh.name)}</h2>
+      ${P.tutor ? '<p class="msg info">Öğretici modda oynadın. Öğrendiklerini sınamak için başlangıç ekranından Sınav moduna geçip bu nöbeti yeniden oyna: yıldızlar orada kazanılır.</p>' : `<p style="font-size:28px;margin:6px 0">${starsHtml(st)}</p>`}
+      <div class="scroll"><table><tbody>
+        <tr><td>Kör kalan kamera dakikası</td><td class="mono">${S.blind}</td></tr>
+        <tr><td>Yeniden başlatma kesintisi</td><td class="mono">${S.rebootLoss}</td></tr>
+        ${S.penalties.map((p) => `<tr><td class="bad">${esc(p.text)}</td><td class="mono bad">+${p.pts}</td></tr>`).join('')}
+        <tr><td><b>Toplam</b> (hedef ≤ ${sh.par})</td><td class="mono"><b>${sc}</b></td></tr>
+        <tr><td class="dim">Kıdemliye sorulan</td><td class="mono dim">${S.hintsUsed}</td></tr>
+      </tbody></table></div>
+      ${newCards.length ? `<h3 style="font-size:15px;margin-top:16px">Saha Kılavuzu'na eklenenler</h3>${newCards.map((k) => `<div class="msg info"><b>${esc(G.CARDS[k][0])}</b><br>${esc(G.CARDS[k][1])}</div>`).join('')}` : ''}
+      ${last ? '<p style="margin-top:14px">Beş nöbetin hepsini bitirdin. Kartlar artık gerçek sahada da işine yarar.</p>' : ''}
+      <div class="actions"><button id="eAgain">Bu nöbeti tekrar oyna</button><button id="eMenu">Nöbetler</button>${last ? '' : '<button class="primary" id="eNext">Sonraki nöbet</button>'}</div>`, (m) => {
+      $('#eAgain', m).onclick = () => { closeModal(); beginShift(S.shift); };
+      $('#eMenu', m).onclick = () => { closeModal(); startScreen(); };
+      if ($('#eNext', m)) $('#eNext', m).onclick = () => { closeModal(); beginShift(S.shift + 1); };
+    });
+  }
+
+  const EXPLAIN = [
+    [/kilitlendi|kilitli|153/, 'Cihaz çok fazla hatalı girişten sonra kendini kilitledi. Şifre denemeye devam etme. Yaklaşık 30 dk bekle ("Bekle" düğmesi) ya da Araçlar & Saha > Teknisyen > "Kapatıp aç" ile kilidi kaldır.'],
+    [/Hata 1\b|şifre hatalı|Kullanıcı adı veya şifre/, 'Şifre ya da kullanıcı adı yanlış. Tahmin etme: doğru bilgi Araçlar & Saha > Şifre Kasası\'nda, en yeni kayıt en üstte. Üç hatalı denemede cihaz 30 dakika kilitlenir.'],
+    [/Hata 7/, 'Bilgisayar cihaza ulaşamadı. Üç sebep olabilir: IP veya port yanlış, cihaz kapalı ya da kablosu çıkmış, uzak cihazsa modemde 8000 yönlendirmesi yok. Önce Admin Paneli > Cihaz Yönetimi > Tara ile cihazın gerçek IP ve portuna bak.'],
+    [/Hata 55/, 'Hesap başka bir bilgisayarın IP\'sine bağlı. Admin ile Admin > Uzaktan Yapılandırma > Kullanıcılar\'da bağlı IP\'yi 0.0.0.0 yap.'],
+    [/\[2\]/, 'Bu hesabın canlı izleme yetkisi yok. Ya admin hesabıyla gir ya da admin ile o kullanıcıya "Uzaktan canlı izleme" izni ver.'],
+    [/\[5\]/, 'Cihazın aynı anda kabul ettiği bağlantı sayısı dolu. Admin > Uzaktan Yapılandırma > Çevrimiçi kullanıcılar\'dan eski bağlantıları kes.'],
+    [/\[91\]/, 'Bu kanal alt akış veremiyor. Penceredeki "Ana" düğmesiyle ana akışa geç.'],
+    [/Playctrl/, 'Ses açık ama kanal ses göndermiyor. Penceredeki sesi kapat ya da Video/Ses\'ten akış türünü "Video ve Ses" yap.'],
+    [/Kanal çevrimdışı/, 'NVR bu kameraya ulaşamıyor. Diğer kanallar çalışıyorsa sorun o kameranın kablosunda veya gücünde: teknisyeni o kameraya gönder.'],
+    [/Etkin değil|etkinleştirilmemiş/, 'Yeni cihaz henüz etkinleştirilmemiş. Admin Paneli > Cihaz Yönetimi > Tara > "Etkinleştir" ile güçlü bir şifre ver, sonra ekle.'],
+    [/şifre zayıf/, 'Hikvision zayıf şifreyi kabul etmez: 8-16 karakter ve en az iki tür (küçük harf, büyük harf, rakam, simge) gerekir. Örnek: Arka2026x'],
+    [/sağlam disk başlatıldı/, 'Durumu "Normal" olan disk başlatıldı ve bütün kayıtlar silindi. Gerçekte bu geri alınamaz! Yalnızca "Başlatılmamış" görünen yeni diski başlat.'],
+    [/yeniden başlıyor/, 'Yeniden başlatma bu cihazın bütün kanallarını birkaç dakika keser. Sorunu çözmüyorsa sadece puan kaybettirir. Önce sebebi bul.'],
+    [/güç ve kablo sağlam|kablosu ve gücü sağlam/, 'Teknisyen fiziksel bir sorun bulamadı, 15 dakika boşa gitti. Teknisyeni göndermeden önce uzaktan kontrol et: tarama, ping, kanal durumu.'],
+  ];
+  const TOUR = [
+    ['live', 'İzleme: canlı izleme', 'Kameraları canlı izlediğin ekran. Gerçek programda ≡ menüsünden İzleme (Monitoring) modülünü açarsın, soldaki alan listesinden bir kameraya çift tıklarsın ya da pencereye sürüklersin, seçili pencerede açılır.\nBurada bir pencereye dokun, "Kanal" ile kamerayı seç. Pencerenin altında "Ana" (yüksek kalite) ve "Alt" (düşük kalite) akış ile ses düğmeleri var.\nGörüntü gelmezse pencerede bir hata kodu yazar. İlk iş o kodu okumaktır.'],
+    ['pb', 'Oynatma: kayıtlar', 'Geçmiş kayıtları izlediğin yer. Gerçek programda İzleme (Monitoring) modülünde Oynatma (Playback) sekmesidir. Kamera ve tarih seçip "Ara"ya basarsın.\nYeşil çizgi o saatlerde kayıt olduğunu gösterir. Çizgi yoksa kayıt alınmamıştır: kayıt planı, disk veya cihaz saati bozuk olabilir.'],
+    ['dev', 'Admin Paneli: cihaz listesi', 'Bu bölüm gerçek programda Kontrol İstemcisi\'nde değil, tarayıcıdan açılan Web İstemci\'de (admin paneli) bulunur: Cihaz ve Sunucu > Kodlama Cihazı (Encoding Device). Programın bağlandığı NVR\'lar ve kameralar burada. Her satırda IP adresi, port (normalde 8000), kullanıcı adı ve durum yazar.\n"Tara" ağdaki bütün Hikvision cihazlarını gerçek adresleriyle bulur. Gerçek programda buna "Çevrimiçi cihazlar" denir, SADP aracı da aynı işi yapar.\nYeni cihaz eklemek, IP değiştirmek ve yeni kamerayı etkinleştirmek buradan yapılır.'],
+    ['rc', 'Uzaktan Yapılandırma: cihazın ayarları', 'Cihazın kendi ayarlarına girdiğin yer. Gerçek programda Web İstemci\'de (admin paneli) cihaz listesinde cihazın yanındaki yapılandırma simgesine basarsın.\nKanal durumu, görüntü/ses ayarı, kayıt planı, disk, saat, kullanıcılar ve bağlı kullanıcılar burada.\nAyar değiştirmek için çoğunlukla admin hesabıyla giriş gerekir.'],
+    ['tools', 'Araçlar & Saha', 'Bu bölüm HikCentral Professional\'ün içinde yok, ama işte yapacağın şeyleri temsil eder: ping ve port testi, şube modeminde port yönlendirme, teknisyen göndermek ve şifrelerin saklandığı Şifre Kasası.'],
+    ['live', 'Rehber seni yönlendirecek', 'Her arıza gelince ekranın kenarındaki Rehber kutusu önce hatanın ne demek olduğunu, sonra çözümü adım adım anlatır. Okuyup "Geç"e basarak ilerle.\n"Bana göster" doğru sekmeyi açar ve basman gereken düğmeyi yanıp söndürür.\nYanlış bir şey yaparsan "Neden olmadı?" kutusu sebebini anlatır.'],
+  ];
+  // ================= Öğretici: adım adım rehber =================
+  // Her arıza için: önce "ne oldu", sonra tek tek adımlar. Oyuncu okur, "Geç" ile ilerler.
+  // "Göster" sekmeyi açar ve basılacak düğmeyi yanıp söndürür. Hata yapınca "Neden olmadı?" açıklaması çıkar.
+  document.addEventListener('click', (ev) => { if (UI && UI.hl && ev.target.closest && ev.target.closest('.hl')) UI.hl = null; }, true);
+  function coachReset() { UI.coach = { id: null, i: 0, ack: {}, min: false }; UI.hl = null; UI.lastErr = null; UI.logSeen = 0; }
+  function coachScan() {
+    if (!UI.coach) coachReset();
+    for (let k = UI.logSeen; k < S.log.length; k++) {
+      const l = S.log[k];
+      for (const [re, text] of EXPLAIN) if (re.test(l.text)) { UI.lastErr = { text, from: l.text }; UI.coach.min = false; break; }
+    }
+    UI.logSeen = S.log.length;
+  }
+  function coachGo(step) {
+    if (!step) return;
+    UI.tab = step[1]; UI.hl = step[2] || null;
+    render();
+    const el = UI.hl && app.querySelector(UI.hl);
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function coachAfterRender() {
+    const old = document.getElementById('coach'); if (old) old.remove();
+    document.body.classList.remove('has-coach');
+    if (!S || !P.tutor) return;
+    coachScan();
+    if (UI.hl) app.querySelectorAll(UI.hl).forEach((e) => e.classList.add('hl'));
+    const C = UI.coach;
+    let cur = S.incidents.find((x) => x.id === C.id);
+    if (!cur || (cur.state !== 'open' && C.ack[cur.id])) {
+      const next = S.incidents.find((x) => x.state === 'open');
+      if (next) { C.id = next.id; C.i = 0; cur = next; } else cur = cur && !C.ack[cur.id] ? cur : null;
+    }
+    const box = document.createElement('aside'); box.id = 'coach'; box.className = 'coach' + (C.min ? ' min' : '');
+    box.setAttribute('aria-label', 'Öğretici rehber');
+    const err = UI.lastErr ? `<div class="cerr"><b>Neden olmadı?</b><p>${esc(UI.lastErr.text)}</p><button class="sm" data-c="errok">Anladım</button></div>` : '';
+    const others = S.incidents.filter((x) => x.state === 'open' && x.id !== (cur && cur.id));
+    let body = '', nav = '';
+    if (!cur) {
+      body = S.done ? '<p>Nöbet tamam. Bütün arızaları çözdün.</p>' : `<p>Şu an açık arıza yok.</p><p class="dim">Yeni bir bildirim gelince burada, adım adım nasıl çözeceğini anlatacağım. Zamanı ilerletmek için üstteki "Bekle"ye basabilirsin.</p>`;
+    } else if (cur.state === 'solved') {
+      const d = G.defOf(S, cur.id); const card = G.CARDS[d.cards[0]];
+      body = `<p class="ok"><b>Çözüldü: ${esc(d.title)}</b></p><p><b>Bunu öğrendin:</b> ${esc(card[1])}</p>`;
+      nav = `<button class="primary" data-c="ack">${others.length ? 'Sıradaki arızaya geç' : 'Tamam'}</button>`;
+    } else {
+      const d = G.defOf(S, cur.id); const steps = G.STEPS[cur.id] || []; const card = G.CARDS[d.cards[0]];
+      const n = steps.length;
+      if (C.i === 0) body = `<p class="kick">Bu hatayı nasıl çözeceğimizi öğrenelim</p><h4>${esc(d.title)}</h4><p><b>Ne oldu?</b> ${esc(card[0])}</p><p>${esc(card[1])}</p>`;
+      else { const s = steps[C.i - 1]; body = `<p class="kick">Adım ${C.i} / ${n} · ${esc(d.title)}</p><p class="stp">${esc(s[0])}</p><button class="sm" data-c="show">Bana göster</button>`; }
+      nav = `<button data-c="back" ${C.i === 0 ? 'disabled' : ''}>Geri</button>` + (C.i < n ? `<button class="primary" data-c="next">Geç</button>` : `<button class="primary" data-c="restart">Baştan anlat</button>`);
+      if (C.i === n) body += '<p class="dim" style="font-size:12.5px">Adımları yaptıysan bildirim yeşile döner ve burada "Çözüldü" yazar. Olmadıysa "Baştan anlat"a bas.</p>';
+    }
+    const dots = cur && cur.state === 'open' ? `<div class="dots">${[0, ...(G.STEPS[cur.id] || [])].map((_, k) => `<span class="${k === C.i ? 'on' : ''}"></span>`).join('')}</div>` : '';
+    box.innerHTML = `<div class="chead"><b>Rehber</b><span class="grow"></span><button class="sm ghost" data-c="tour">Programı tanı</button><button class="sm ghost" data-c="min" aria-label="${C.min ? 'Rehberi aç' : 'Rehberi küçült'}">${C.min ? 'Aç' : 'Küçült'}</button></div>
+      <div class="cbody">${err}${body}${dots}<div class="cnav">${nav}</div>
+      ${others.length && cur && cur.state === 'open' ? `<p class="dim" style="font-size:12px;margin:8px 0 2px">Başka açık arıza:</p>${others.map((o) => `<button class="sm" data-c="pick" data-id="${o.id}">${esc(G.defOf(S, o.id).title)}</button>`).join(' ')}` : ''}</div>`;
+    document.body.appendChild(box);
+    if (!C.min) document.body.classList.add('has-coach');
+    box.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => {
+      const k = b.dataset.c, steps = cur ? G.STEPS[cur.id] || [] : [];
+      if (k === 'next') { C.i++; if (steps[C.i - 1]) return coachGo(steps[C.i - 1]); }
+      else if (k === 'back') { C.i = Math.max(0, C.i - 1); if (C.i > 0) return coachGo(steps[C.i - 1]); UI.hl = null; }
+      else if (k === 'show') return coachGo(steps[C.i - 1]);
+      else if (k === 'restart') { C.i = 0; UI.hl = null; }
+      else if (k === 'ack') { C.ack[cur.id] = true; UI.hl = null; }
+      else if (k === 'pick') { C.id = b.dataset.id; C.i = 0; UI.hl = null; }
+      else if (k === 'min') C.min = !C.min;
+      else if (k === 'errok') UI.lastErr = null;
+      else if (k === 'tour') return tour(0);
+      render();
+    }));
+  }
+  function tour(i) {
+    const t = TOUR[i]; if (!t) { closeModal(); P.toured = true; save(); render(); return; }
+    if (S) { UI.tab = t[0]; UI.hl = null; render(); }
+    modal(`<p class="kick">Programı tanı · ${i + 1} / ${TOUR.length}</p><h2>${esc(t[1])}</h2>${t[2].split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}
+      <div class="actions"><button data-close>Turu kapat</button>${i ? '<button id="tb">Geri</button>' : ''}<button class="primary" id="tn">${i < TOUR.length - 1 ? 'Geç' : 'Bitir'}</button></div>`, (m) => {
+      m.querySelector('.modal').classList.add('tourbox');
+      $('#tn', m).onclick = () => tour(i + 1);
+      if ($('#tb', m)) $('#tb', m).onclick = () => tour(i - 1);
+    });
+  }
+
+  startScreen();
+})();
+</script>
+</body></html>
